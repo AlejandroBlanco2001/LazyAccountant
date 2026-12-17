@@ -74,20 +74,15 @@ export function UploadView({
 
   if (accounts.length === 0) {
     return (
-      <div className="card brutal bg-base-200">
-        <div
-          data-testid="upload-needs-account"
-          className="card-body items-center gap-3 py-10 text-center"
+      <div data-testid="upload-needs-account" className="flex flex-col items-start gap-3 py-6">
+        <span className="text-base-content/60">You need an account before uploading.</span>
+        <button
+          data-testid="upload-create-account"
+          onClick={goToAccounts}
+          className="btn btn-primary brutal-sm press font-bold"
         >
-          <span className="text-base-content/70">You need an account before uploading.</span>
-          <button
-            data-testid="upload-create-account"
-            onClick={goToAccounts}
-            className="btn btn-primary brutal-sm press font-bold"
-          >
-            Create an account
-          </button>
-        </div>
+          Create an account
+        </button>
       </div>
     );
   }

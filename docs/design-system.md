@@ -1,102 +1,120 @@
 # LazyAccountant design system
 
-The frontend (`web/`) uses a single, opinionated look: **warm paper / neo-brutalist**. Cream
-background, ink-black text, terracotta + olive accents, chunky 2px borders, and hard offset
-shadows. It's built on **daisyUI 5** (component classes) over **Tailwind v4**, with a custom
-daisyUI theme and a few brutalist utilities.
+The frontend (`web/`) uses a single, opinionated look: **cool paper / editorial-brutalist**. A
+neutral off-white background, ink-black text, teal + slate accents, generous whitespace, and hard
+offset shadows used sparingly as an accent on interactive elements. It's built on **daisyUI 5**
+(component classes) over **Tailwind v4**, with a custom daisyUI theme and a few brutalist utilities.
 
 This doc is the reference for building new components so they match. The source of truth for
 tokens is `web/src/index.css`; this document explains how to use them.
 
 ## Principles
 
-- **Cream, not white.** Surfaces are shades of cream; text is ink. Never `bg-white` / `text-black`.
-- **Flat + hard shadows.** No soft/blurred shadows or gradients. Depth comes from a solid offset
-  shadow (`brutal` / `brutal-sm`) and a 2px ink border.
-- **Chunky and tactile.** Bold weights for anything interactive or titular; buttons/tabs visibly
-  "press" on click.
+- **Cool paper, not white — and not cream.** Surfaces are shades of a cool, neutral off-white; text
+  is ink. Never `bg-white` / `text-black`, and avoid warm/cream tints (they read as someone else's
+  brand).
+- **Free-form over boxed.** Prefer whitespace and thin hairline rules (`border-base-300`) to
+  separate sections rather than wrapping everything in cards. Reach for a bordered/boxed container
+  only when grouping genuinely needs it — most views are just headings, rules, and spacing.
+- **Hard shadows are an accent, not a frame.** The offset shadow (`brutal-sm` + `press`) lives on
+  buttons (and optionally a selected toggle), not on containers, inputs, or panels.
+- **Chunky, tactile type.** Bold/black weights for anything titular; buttons visibly "press" on
+  click.
 - **Low noise, no placeholders.** Labels carry meaning — don't add placeholder text to inputs.
   Empty states say what to do, not "N/A".
 - **Experimental over corporate.** Favor the distinctive treatment over a safe, generic one.
 
 ## Theme tokens
 
-Defined as the daisyUI theme `warmpaper` in `web/src/index.css` (set as the default; `<html>` also
-carries `data-theme="warmpaper"`). Use the daisyUI semantic classes (`bg-base-200`, `text-primary`,
+Defined as the daisyUI theme `paper` in `web/src/index.css` (set as the default; `<html>` also
+carries `data-theme="paper"`). Use the daisyUI semantic classes (`bg-base-200`, `text-primary`,
 `btn-secondary`, …) rather than raw hex so the theme stays swappable.
 
-| Token                  | Hex       | Use                                         |
-| ---------------------- | --------- | ------------------------------------------- |
-| `base-100`             | `#f4ecd8` | Page background, resting inputs/cards        |
-| `base-200`             | `#ece1c6` | Raised panels (forms, stat tiles, toolbars)  |
-| `base-300`             | `#e0d2ac` | Hairlines / subtle borders                   |
-| `base-content`         | `#2b2420` | Ink — all body text                          |
-| `primary`              | `#c75b39` | Terracotta — primary actions, credit badge   |
-| `secondary`            | `#7a7f3a` | Olive — secondary actions, debit badge       |
-| `accent`               | `#d9a441` | Mustard — sparingly, highlights              |
-| `neutral`              | `#2b2420` | Ink fills — active tab, selected toggle      |
-| `info` / `success` / `warning` / `error` | `#5b7a8a` / `#5f7a3a` / `#d9a441` / `#b23a2a` | Status |
+| Token                  | Hex       | Use                                              |
+| ---------------------- | --------- | ------------------------------------------------ |
+| `base-100`             | `#eceeea` | Page background                                   |
+| `base-200`             | `#e2e4df` | Fields (inputs/selects), unselected toggle        |
+| `base-300`             | `#cfd2cb` | Hairline rules & borders                          |
+| `base-content`         | `#1e201d` | Ink — all body text                               |
+| `primary`              | `#2f6a62` | Teal — primary actions, credit marker             |
+| `secondary`            | `#44577b` | Slate blue — secondary actions, debit marker      |
+| `accent`               | `#7d9a88` | Sage — sparingly, highlights                      |
+| `neutral`              | `#1e201d` | Ink fills — selected toggle                       |
+| `info` / `success` / `warning` / `error` | `#3f6b86` / `#3f7a52` / `#c2922f` / `#b23a44` | Status |
 
 Text hierarchy uses opacity on ink: `text-base-content/60` for secondary text, `/50` for faint
-labels. Shape tokens: `--radius-box: 0.375rem`, `--radius-field/selector: 0.25rem`, `--border: 2px`,
-`--depth: 0`, `--noise: 0` (near-sharp corners, thick borders, no daisyUI depth/noise effects).
+labels, `/40` for inactive controls. Shape tokens: `--radius-box: 0.375rem`,
+`--radius-field/selector: 0.25rem`, `--border: 2px`, `--depth: 0`, `--noise: 0`.
 
 ## Typography
 
 - Font: system UI sans (`body` in `index.css`); numbers use `font-mono`.
-- **Headings / titles / interactive labels:** `font-black tracking-tight` (page title `text-4xl`,
-  section headings `text-lg`). Field labels: `text-sm font-bold`.
+- **Headings / titles:** `font-black tracking-tight` (page title `text-4xl`, section headings and
+  tabs `text-lg`). Field labels: `text-sm font-bold`.
 - **Numbers** (amounts, last-4, rates): `font-mono`; identifiers like last-4 add `tracking-widest`.
-- **Micro-labels** (stat tile captions): `text-xs font-bold uppercase tracking-wide
-  text-base-content/50`.
+- **Micro-labels** (stat captions, kind markers): `text-xs font-bold uppercase tracking-wide` —
+  faint via `text-base-content/50`, or colored (`text-primary` / `text-secondary`) when they encode
+  a value.
 - Money is always formatted via `money()` in `web/src/format.ts` (COP, `es-CO`); null → `—`.
 
 ## Brutalist utilities
 
-Custom Tailwind `@utility`s in `web/src/index.css`. Compose them with daisyUI classes.
+Custom Tailwind `@utility`s in `web/src/index.css`, used sparingly on **interactive** elements —
+not on containers.
 
-- **`brutal`** — 2px ink border + `4px 4px 0` ink shadow. For primary surfaces: cards, the tab bar.
-- **`brutal-sm`** — 2px ink border + `2px 2px 0` ink shadow. For controls and nested elements:
-  buttons, inputs, selects, badges, stat tiles.
+- **`brutal-sm`** — 2px ink border + `2px 2px 0` ink shadow. The default for buttons.
+- **`brutal`** — 2px ink border + `4px 4px 0` ink shadow. Heavier; reserve for a rare emphasis
+  moment, not general layout.
 - **`press`** — add to clickable elements; on `:active` it translates `3px,3px` and drops the
   shadow so the element appears pressed into the page. Always pair with a `brutal*` class.
 
 ## Component recipes
 
-Copy these class strings; they encode the look. All use daisyUI base classes + a `brutal*` + the
-theme colors.
+Copy these class strings; they encode the look.
 
 ```tsx
-// Card / panel
-<div className="card brutal bg-base-200"> <div className="card-body">…</div> </div>
+// Tabs — boxless, underline indicator (no surrounding box)
+<nav role="tablist" className="flex gap-8 border-b-2 border-base-300">
+  <button role="tab" className={`-mb-0.5 border-b-2 pb-2 text-lg font-black tracking-tight ${
+    active ? "border-primary text-base-content" : "border-transparent text-base-content/40 hover:text-base-content/70"
+  }`}>…</button>
+</nav>
 
-// Primary button (terracotta). Use btn-secondary (olive) for the lower-emphasis action.
+// Primary button (teal). Use btn-secondary (slate) for the lower-emphasis action.
+// Buttons are the one place the hard shadow lives.
 <button className="btn btn-primary brutal-sm press font-bold">Create account</button>
 
-// Text input (no placeholder — label above it)
+// Text input — bordered field, no shadow, no placeholder (label above it)
 <label className="form-control">
   <span className="mb-1 block text-sm font-bold">Name</span>
-  <input className="input input-bordered brutal-sm w-full bg-base-100" />
+  <input className="input input-bordered w-full border-base-300 bg-base-200" />
 </label>
+// Select / file input: swap `input input-bordered` for `select select-bordered`
+// or `file-input file-input-bordered`; same border/bg.
 
-// Select / file input — same pattern, swap `input input-bordered` for
-// `select select-bordered` or `file-input file-input-bordered`.
-
-// Segmented toggle (binary choice) — daisyUI join; selected item gets btn-neutral
-<div className="join brutal-sm w-full">
-  <button className={`btn join-item press flex-1 font-bold ${on ? "btn-neutral" : "bg-base-100"}`}>…</button>
+// Segmented toggle (binary choice) — daisyUI join; selected item is an ink fill
+<div className="join w-full">
+  <button className={`btn join-item flex-1 border-base-300 font-bold ${on ? "btn-neutral" : "bg-base-200"}`}>…</button>
 </div>
 
-// Badge (status/kind) — primary=credit, secondary=debit
-<span className="badge brutal-sm font-bold badge-primary">credit</span>
+// Kind / status marker — colored micro-label, NOT a badge box
+<span className={`text-xs font-bold uppercase tracking-wide ${credit ? "text-primary" : "text-secondary"}`}>credit</span>
 
-// Tabs (horizontal). Active tab is an ink fill.
-<div role="tablist" className="tabs tabs-box brutal bg-base-200 p-1">
-  <button role="tab" className={`tab press font-bold ${active ? "tab-active bg-neutral text-neutral-content" : ""}`}>…</button>
+// List of records — boxless rows separated by hairlines
+<ul className="divide-y-2 divide-base-300 border-y-2 border-base-300">
+  <li className="flex items-baseline justify-between py-3">…</li>
+</ul>
+
+// Stat group (e.g. statement summary) — boxless grid between two rules
+<div className="grid grid-cols-2 gap-x-8 gap-y-5 border-y-2 border-base-300 py-5 sm:grid-cols-4">
+  <div>
+    <div className="text-xs font-bold uppercase tracking-wide text-base-content/50">Label</div>
+    <div className="mt-0.5 font-black tracking-tight">Value</div>
+  </div>
 </div>
 
-// Table — wrap in a brutal card; header gets a 2px ink rule; rows carry `tx-row`
-<div className="card brutal overflow-x-auto bg-base-100">
+// Table — no card wrapper; header gets a 2px ink rule; rows carry `tx-row`
+<div className="overflow-x-auto">
   <table className="table table-sm">
     <thead><tr className="border-b-2 border-neutral">…</tr></thead>
     <tbody><tr className="tx-row border-base-300">…</tr></tbody>
@@ -105,7 +123,8 @@ theme colors.
 ```
 
 Layout: the app is centered in `mx-auto max-w-5xl px-6 py-10`. Prefer CSS grid/flex with `gap-*`
-(e.g. `grid gap-6 lg:grid-cols-5`) over margins between siblings.
+(e.g. `grid gap-6 lg:grid-cols-5`) over margins between siblings; separate stacked sections with a
+hairline (`border-base-300`) rather than a card.
 
 ## Conventions (enforced where possible)
 
@@ -113,8 +132,8 @@ Layout: the app is centered in `mx-auto max-w-5xl px-6 py-10`. Prefer CSS grid/f
   visible text. This is enforced by an oxlint rule (`no-restricted-properties` in
   `web/.oxlintrc.json`) that bans `*ByText` queries in `*.test.tsx`. Naming: `feature-role`, e.g.
   `new-account-submit`, `account-card-name`, `upload-preview`.
-- **Table rows use a class** (`tx-row`), not a testid — tests select rows with
-  `table.querySelectorAll("tr.tx-row")`.
+- **Repeated rows use a class** (`tx-row`), not a testid — tests select them with
+  `querySelectorAll("tr.tx-row")`.
 - **No placeholder attributes.** Use a `<label>` with a bold caption above the control.
 - **Empty states are actionable** (“Nothing here yet — create your first account.”), not blank.
 
@@ -131,7 +150,7 @@ web/src/
     AccountsView.tsx        # composes the form + list
     NewAccountForm.tsx      # owns its form state, POSTs, calls onCreated
     AccountList.tsx         # list + empty state
-    AccountCard.tsx         # one account
+    AccountCard.tsx         # one account row
   upload/
     UploadView.tsx          # owns upload state + parse/import calls
     StatementForm.tsx       # controlled selectors (account/provider/kind/file)
@@ -163,9 +182,11 @@ Rules of thumb:
 ## Checklist for a new component
 
 1. New file, one component, in the right feature folder (or a new one).
-2. Cream surfaces + ink text via `base-*` / `base-content`; accents via `primary` / `secondary`.
-3. `brutal` on cards/panels, `brutal-sm` on controls; `press` on anything clickable.
-4. Bold/mono typography per the rules above; money via `money()`.
-5. `data-testid` on anything a test selects; `tx-row`-style class for repeated table rows.
+2. Cool-paper surfaces + ink text via `base-*` / `base-content`; accents via `primary` / `secondary`
+   (no warm/cream tints).
+3. Default to whitespace + hairline rules; only box something when grouping truly needs it.
+4. Hard shadow (`brutal-sm press`) only on buttons; bold/mono typography per the rules; money via
+   `money()`.
+5. `data-testid` on anything a test selects; `tx-row`-style class for repeated rows.
 6. No placeholders; actionable empty states.
 7. `npm run lint && npm run format:check && npm run test` all green.

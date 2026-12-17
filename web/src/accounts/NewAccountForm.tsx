@@ -37,90 +37,85 @@ export function NewAccountForm({ onCreated }: { onCreated: () => Promise<void> }
   }
 
   return (
-    <div className="card brutal bg-base-200 lg:col-span-2">
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit();
-        }}
-        className="card-body gap-4"
-      >
-        <h2 className="text-lg font-black tracking-tight">New account</h2>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+      className="flex flex-col gap-4 lg:col-span-2"
+    >
+      <h2 className="text-lg font-black tracking-tight">New account</h2>
 
-        <label className="form-control">
-          <span className="mb-1 block text-sm font-bold">Name</span>
-          <input
-            data-testid="new-account-name"
-            className="input input-bordered brutal-sm w-full bg-base-100"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </label>
+      <label className="form-control">
+        <span className="mb-1 block text-sm font-bold">Name</span>
+        <input
+          data-testid="new-account-name"
+          className="input input-bordered w-full border-base-300 bg-base-200"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </label>
 
-        <label className="form-control">
-          <span className="mb-1 block text-sm font-bold">Last 4 digits</span>
-          <input
-            data-testid="new-account-last4"
-            className="input input-bordered brutal-sm w-full bg-base-100 font-mono tracking-widest"
-            value={last4}
-            onChange={(e) => setLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
-            inputMode="numeric"
-          />
-          {last4 !== "" && !last4Valid && (
-            <span
-              data-testid="new-account-last4-error"
-              className="mt-1 text-xs font-bold text-error"
-            >
-              Must be exactly 4 digits.
-            </span>
-          )}
-        </label>
-
-        <label className="form-control">
-          <span className="mb-1 block text-sm font-bold">
-            Purpose <span className="font-normal text-base-content/50">— optional</span>
-          </span>
-          <input
-            data-testid="new-account-purpose"
-            className="input input-bordered brutal-sm w-full bg-base-100"
-            value={purpose}
-            onChange={(e) => setPurpose(e.target.value)}
-          />
-        </label>
-
-        <div>
-          <span className="mb-1 block text-sm font-bold">Kind</span>
-          <div className="join brutal-sm w-full">
-            {(["credit", "debit"] as Kind[]).map((k) => (
-              <button
-                key={k}
-                type="button"
-                data-testid={`new-account-kind-${k}`}
-                onClick={() => setKind(k)}
-                className={`btn join-item press flex-1 font-bold ${
-                  kind === k ? "btn-neutral" : "bg-base-100"
-                }`}
-              >
-                {k}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <button
-          type="submit"
-          data-testid="new-account-submit"
-          disabled={!canSubmit}
-          className="btn btn-primary brutal-sm press font-bold"
-        >
-          {busy ? "Creating…" : "Create account"}
-        </button>
-        {error && (
-          <span data-testid="new-account-error" className="text-sm font-bold text-error">
-            Error: {error}
+      <label className="form-control">
+        <span className="mb-1 block text-sm font-bold">Last 4 digits</span>
+        <input
+          data-testid="new-account-last4"
+          className="input input-bordered w-full border-base-300 bg-base-200 font-mono tracking-widest"
+          value={last4}
+          onChange={(e) => setLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
+          inputMode="numeric"
+        />
+        {last4 !== "" && !last4Valid && (
+          <span data-testid="new-account-last4-error" className="mt-1 text-xs font-bold text-error">
+            Must be exactly 4 digits.
           </span>
         )}
-      </form>
-    </div>
+      </label>
+
+      <label className="form-control">
+        <span className="mb-1 block text-sm font-bold">
+          Purpose <span className="font-normal text-base-content/50">— optional</span>
+        </span>
+        <input
+          data-testid="new-account-purpose"
+          className="input input-bordered w-full border-base-300 bg-base-200"
+          value={purpose}
+          onChange={(e) => setPurpose(e.target.value)}
+        />
+      </label>
+
+      <div>
+        <span className="mb-1 block text-sm font-bold">Kind</span>
+        <div className="join w-full">
+          {(["credit", "debit"] as Kind[]).map((k) => (
+            <button
+              key={k}
+              type="button"
+              data-testid={`new-account-kind-${k}`}
+              onClick={() => setKind(k)}
+              className={`btn join-item flex-1 border-base-300 font-bold ${
+                kind === k ? "btn-neutral" : "bg-base-200"
+              }`}
+            >
+              {k}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        data-testid="new-account-submit"
+        disabled={!canSubmit}
+        className="btn btn-primary brutal-sm press self-start font-bold"
+      >
+        {busy ? "Creating…" : "Create account"}
+      </button>
+      {error && (
+        <span data-testid="new-account-error" className="text-sm font-bold text-error">
+          Error: {error}
+        </span>
+      )}
+    </form>
   );
 }

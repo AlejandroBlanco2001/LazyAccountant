@@ -13,17 +13,18 @@ export function SummaryCard({ summary }: { summary: Summary }) {
     ["Interest this period", summary.interest_total],
   ];
   return (
-    <div data-testid="summary-card" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div
+      data-testid="summary-card"
+      className="grid grid-cols-2 gap-x-8 gap-y-5 border-y-2 border-base-300 py-5 sm:grid-cols-4"
+    >
       {rows.map(([label, value]) => {
         const text = label === "Period" || label === "Due date" ? (value ?? "—") : money(value);
         return (
-          <div key={label} className="card brutal-sm summary-tile bg-base-200">
-            <div className="card-body gap-1 p-3">
-              <div className="text-xs font-bold uppercase tracking-wide text-base-content/50">
-                {label}
-              </div>
-              <div className="font-black tracking-tight">{text}</div>
+          <div key={label} className="summary-stat">
+            <div className="text-xs font-bold uppercase tracking-wide text-base-content/50">
+              {label}
             </div>
+            <div className="mt-0.5 font-black tracking-tight">{text}</div>
           </div>
         );
       })}

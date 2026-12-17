@@ -35,21 +35,23 @@ export function App() {
           </p>
         </header>
 
-        <div role="tablist" className="tabs tabs-box brutal mb-8 w-fit gap-1 bg-base-200 p-1">
+        <nav role="tablist" className="mb-10 flex gap-8 border-b-2 border-base-300">
           {TABS.map((t) => (
             <button
               key={t.id}
               role="tab"
               data-testid={`tab-${t.id}`}
               onClick={() => setView(t.id)}
-              className={`tab press font-bold ${
-                view === t.id ? "tab-active bg-neutral text-neutral-content" : ""
+              className={`-mb-0.5 border-b-2 pb-2 text-lg font-black tracking-tight transition-colors ${
+                view === t.id
+                  ? "border-primary text-base-content"
+                  : "border-transparent text-base-content/40 hover:text-base-content/70"
               }`}
             >
               {t.label}
             </button>
           ))}
-        </div>
+        </nav>
 
         {view === "accounts" ? (
           <AccountsView accounts={accounts} onChange={refreshAccounts} />

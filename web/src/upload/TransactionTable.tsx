@@ -4,7 +4,7 @@ import type { Transaction } from "../types";
 /** Parsed transactions preview. Rows carry the `tx-row` class for test selection. */
 export function TransactionTable({ transactions }: { transactions: Transaction[] }) {
   return (
-    <div className="card brutal overflow-x-auto bg-base-100">
+    <div className="overflow-x-auto">
       <table data-testid="transaction-table" className="table table-sm">
         <thead className="text-base-content">
           <tr className="border-b-2 border-neutral">
