@@ -63,7 +63,7 @@ export function App() {
     <div className="min-h-screen bg-base-100">
       <div className="mx-auto max-w-5xl px-6 py-10">
         <header className="mb-8">
-          <h1 className="text-4xl font-black tracking-tight">
+          <h1 data-testid="app-title" className="text-4xl font-black tracking-tight">
             Lazy<span className="text-primary">Accountant</span>
           </h1>
           <p className="mt-1 text-sm text-base-content/60">
@@ -76,6 +76,7 @@ export function App() {
             <button
               key={t.id}
               role="tab"
+              data-testid={`tab-${t.id}`}
               onClick={() => setView(t.id)}
               className={`tab press font-bold ${
                 view === t.id ? "tab-active bg-neutral text-neutral-content" : ""
@@ -151,6 +152,7 @@ function AccountsView({
           <label className="form-control">
             <span className="mb-1 block text-sm font-bold">Name</span>
             <input
+              data-testid="new-account-name"
               className="input input-bordered brutal-sm w-full bg-base-100"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -160,13 +162,19 @@ function AccountsView({
           <label className="form-control">
             <span className="mb-1 block text-sm font-bold">Last 4 digits</span>
             <input
+              data-testid="new-account-last4"
               className="input input-bordered brutal-sm w-full bg-base-100 font-mono tracking-widest"
               value={last4}
               onChange={(e) => setLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
               inputMode="numeric"
             />
             {last4 !== "" && !last4Valid && (
-              <span className="mt-1 text-xs font-bold text-error">Must be exactly 4 digits.</span>
+              <span
+                data-testid="new-account-last4-error"
+                className="mt-1 text-xs font-bold text-error"
+              >
+                Must be exactly 4 digits.
+              </span>
             )}
           </label>
 
@@ -175,6 +183,7 @@ function AccountsView({
               Purpose <span className="font-normal text-base-content/50">— optional</span>
             </span>
             <input
+              data-testid="new-account-purpose"
               className="input input-bordered brutal-sm w-full bg-base-100"
               value={purpose}
               onChange={(e) => setPurpose(e.target.value)}
@@ -188,6 +197,7 @@ function AccountsView({
                 <button
                   key={k}
                   type="button"
+                  data-testid={`new-account-kind-${k}`}
                   onClick={() => setKind(k)}
                   className={`btn join-item press flex-1 font-bold ${
                     kind === k ? "btn-neutral" : "bg-base-100"
@@ -201,12 +211,17 @@ function AccountsView({
 
           <button
             type="submit"
+            data-testid="new-account-submit"
             disabled={!canSubmit}
             className="btn btn-primary brutal-sm press font-bold"
           >
             {busy ? "Creating…" : "Create account"}
           </button>
-          {error && <span className="text-sm font-bold text-error">Error: {error}</span>}
+          {error && (
+            <span data-testid="new-account-error" className="text-sm font-bold text-error">
+              Error: {error}
+            </span>
+          )}
         </form>
       </div>
 
@@ -214,30 +229,46 @@ function AccountsView({
         <h2 className="mb-3 text-lg font-black tracking-tight">Your accounts</h2>
         {accounts.length === 0 ? (
           <div className="card brutal bg-base-200">
-            <div className="card-body items-center py-10 text-center text-base-content/60">
+            <div
+              data-testid="accounts-empty"
+              className="card-body items-center py-10 text-center text-base-content/60"
+            >
               Nothing here yet — create your first account.
             </div>
           </div>
         ) : (
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {accounts.map((a) => (
-              <li key={a.id} className="card brutal bg-base-100">
+              <li key={a.id} data-testid="account-card" className="card brutal bg-base-100">
                 <div className="card-body gap-2 p-4">
                   <div className="flex items-baseline justify-between">
-                    <span className="font-black tracking-tight">{a.name}</span>
-                    <span className="font-mono text-sm tracking-widest text-base-content/60">
+                    <span data-testid="account-card-name" className="font-black tracking-tight">
+                      {a.name}
+                    </span>
+                    <span
+                      data-testid="account-card-last4"
+                      className="font-mono text-sm tracking-widest text-base-content/60"
+                    >
                       ••{a.last4}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span
+                      data-testid="account-card-kind"
                       className={`badge brutal-sm font-bold ${
                         a.kind === "credit" ? "badge-primary" : "badge-secondary"
                       }`}
                     >
                       {a.kind}
                     </span>
-                    {a.purpose && <span className="text-sm text-base-content/70">{a.purpose}</span>}
+                    {a.purpose && (
+                      <span
+                        data-testid="account-card-purpose"
+                        className="text-sm text-base-content/70"
+                      >
+                        {a.purpose}
+                      </span>
+                    )}
                   </div>
                 </div>
               </li>
@@ -313,9 +344,16 @@ function UploadView({ accounts, goToAccounts }: { accounts: Account[]; goToAccou
   if (accounts.length === 0) {
     return (
       <div className="card brutal bg-base-200">
-        <div className="card-body items-center gap-3 py-10 text-center">
+        <div
+          data-testid="upload-needs-account"
+          className="card-body items-center gap-3 py-10 text-center"
+        >
           <span className="text-base-content/70">You need an account before uploading.</span>
-          <button onClick={goToAccounts} className="btn btn-primary brutal-sm press font-bold">
+          <button
+            data-testid="upload-create-account"
+            onClick={goToAccounts}
+            className="btn btn-primary brutal-sm press font-bold"
+          >
             Create an account
           </button>
         </div>
@@ -330,6 +368,7 @@ function UploadView({ accounts, goToAccounts }: { accounts: Account[]; goToAccou
           <label className="form-control">
             <span className="mb-1 block text-sm font-bold">Account</span>
             <select
+              data-testid="upload-account"
               className="select select-bordered brutal-sm w-full bg-base-100"
               value={accountId ?? ""}
               onChange={(e) => setAccountId(Number(e.target.value))}
@@ -345,6 +384,7 @@ function UploadView({ accounts, goToAccounts }: { accounts: Account[]; goToAccou
           <label className="form-control">
             <span className="mb-1 block text-sm font-bold">Provider</span>
             <select
+              data-testid="upload-provider"
               className="select select-bordered brutal-sm w-full bg-base-100"
               value={provider}
               onChange={(e) => setProvider(e.target.value as Provider)}
@@ -360,6 +400,7 @@ function UploadView({ accounts, goToAccounts }: { accounts: Account[]; goToAccou
           <label className="form-control">
             <span className="mb-1 block text-sm font-bold">Kind</span>
             <select
+              data-testid="upload-kind"
               className="select select-bordered brutal-sm w-full bg-base-100"
               value={kind}
               onChange={(e) => setKind(e.target.value as Kind)}
@@ -373,6 +414,7 @@ function UploadView({ accounts, goToAccounts }: { accounts: Account[]; goToAccou
             <span className="mb-1 block text-sm font-bold">Statement PDF</span>
             <input
               type="file"
+              data-testid="upload-file"
               accept="application/pdf"
               className="file-input file-input-bordered brutal-sm w-full bg-base-100"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
@@ -383,6 +425,7 @@ function UploadView({ accounts, goToAccounts }: { accounts: Account[]; goToAccou
 
       <div className="flex flex-wrap items-center gap-3">
         <button
+          data-testid="upload-preview"
           className="btn btn-secondary brutal-sm press font-bold"
           onClick={() => void doParse()}
           disabled={busy}
@@ -390,13 +433,18 @@ function UploadView({ accounts, goToAccounts }: { accounts: Account[]; goToAccou
           Preview
         </button>
         <button
+          data-testid="upload-import"
           className="btn btn-primary brutal-sm press font-bold"
           onClick={() => void doImport()}
           disabled={busy || !preview}
         >
           Import
         </button>
-        {status && <span className="text-sm font-medium text-base-content/70">{status}</span>}
+        {status && (
+          <span data-testid="upload-status" className="text-sm font-medium text-base-content/70">
+            {status}
+          </span>
+        )}
       </div>
 
       {preview && (
@@ -425,11 +473,11 @@ function SummaryCard({ summary }: { summary: Summary }) {
     ["Interest this period", summary.interest_total],
   ];
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div data-testid="summary-card" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {rows.map(([label, value]) => {
         const text = label === "Period" || label === "Due date" ? (value ?? "—") : money(value);
         return (
-          <div key={label} className="card brutal-sm bg-base-200">
+          <div key={label} className="card brutal-sm summary-tile bg-base-200">
             <div className="card-body gap-1 p-3">
               <div className="text-xs font-bold uppercase tracking-wide text-base-content/50">
                 {label}
@@ -446,7 +494,7 @@ function SummaryCard({ summary }: { summary: Summary }) {
 function TransactionTable({ transactions }: { transactions: Transaction[] }) {
   return (
     <div className="card brutal overflow-x-auto bg-base-100">
-      <table className="table table-sm">
+      <table data-testid="transaction-table" className="table table-sm">
         <thead className="text-base-content">
           <tr className="border-b-2 border-neutral">
             <th>Date</th>
@@ -461,7 +509,7 @@ function TransactionTable({ transactions }: { transactions: Transaction[] }) {
         </thead>
         <tbody>
           {transactions.map((t, i) => (
-            <tr key={i} className="border-base-300">
+            <tr key={i} className="tx-row border-base-300">
               <td className="whitespace-nowrap">{t.date ?? "—"}</td>
               <td>{t.merchant}</td>
               <td className="text-right font-mono">{money(t.amount)}</td>
