@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 type Kind = "debit" | "credit";
 type Provider = "bancolombia" | "nubank" | "rappicard";
+type View = "accounts" | "upload";
 
 interface Account {
   id: number;
@@ -41,7 +42,206 @@ interface ParseResult {
 const PROVIDERS: Provider[] = ["bancolombia", "nubank", "rappicard"];
 
 export function App() {
+  const [view, setView] = useState<View>("accounts");
   const [accounts, setAccounts] = useState<Account[]>([]);
+
+  useEffect(() => {
+    void refreshAccounts();
+  }, []);
+
+  async function refreshAccounts() {
+    const res = await fetch("/api/accounts");
+    setAccounts(await res.json());
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl p-6 font-sans text-slate-800">
+      <header className="mb-6">
+        <h1 className="text-2xl font-bold">LazyAccountant</h1>
+        <p className="text-sm text-slate-500">
+          Local-only spending tracker — statements parsed on your machine, files never stored.
+        </p>
+        <nav className="mt-4 flex gap-1 border-b border-slate-200">
+          <TabButton active={view === "accounts"} onClick={() => setView("accounts")}>
+            Accounts
+          </TabButton>
+          <TabButton active={view === "upload"} onClick={() => setView("upload")}>
+            Upload statement
+          </TabButton>
+        </nav>
+      </header>
+
+      {view === "accounts" ? (
+        <AccountsView accounts={accounts} onChange={refreshAccounts} />
+      ) : (
+        <UploadView accounts={accounts} goToAccounts={() => setView("accounts")} />
+      )}
+    </div>
+  );
+}
+
+function TabButton({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${
+        active
+          ? "border-sky-600 text-sky-700"
+          : "border-transparent text-slate-500 hover:text-slate-700"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function AccountsView({
+  accounts,
+  onChange,
+}: {
+  accounts: Account[];
+  onChange: () => Promise<void>;
+}) {
+  const [name, setName] = useState("");
+  const [last4, setLast4] = useState("");
+  const [purpose, setPurpose] = useState("");
+  const [kind, setKind] = useState<Kind>("credit");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const last4Valid = /^\d{4}$/.test(last4);
+  const canSubmit = name.trim() !== "" && last4Valid && !busy;
+
+  async function submit() {
+    if (!canSubmit) return;
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/accounts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name.trim(), last4, purpose: purpose.trim(), kind }),
+      });
+      if (!res.ok) throw new Error((await res.json()).detail ?? res.statusText);
+      setName("");
+      setLast4("");
+      setPurpose("");
+      setKind("credit");
+      await onChange();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+        className="flex flex-col gap-3 rounded-lg border border-slate-200 p-4 sm:col-span-1"
+      >
+        <h2 className="font-semibold">New account</h2>
+
+        <label className="flex flex-col text-sm">
+          Name
+          <input
+            className="mt-1 rounded border border-slate-300 p-2"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="e.g. Bancolombia debit"
+          />
+        </label>
+
+        <label className="flex flex-col text-sm">
+          Last 4 digits
+          <input
+            className="mt-1 rounded border border-slate-300 p-2"
+            value={last4}
+            onChange={(e) => setLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
+            inputMode="numeric"
+            placeholder="1234"
+          />
+          {last4 !== "" && !last4Valid && (
+            <span className="mt-1 text-xs text-rose-600">Must be exactly 4 digits.</span>
+          )}
+        </label>
+
+        <label className="flex flex-col text-sm">
+          Purpose <span className="text-slate-400">(optional)</span>
+          <input
+            className="mt-1 rounded border border-slate-300 p-2"
+            value={purpose}
+            onChange={(e) => setPurpose(e.target.value)}
+            placeholder="e.g. everyday spending"
+          />
+        </label>
+
+        <label className="flex flex-col text-sm">
+          Kind
+          <select
+            className="mt-1 rounded border border-slate-300 p-2"
+            value={kind}
+            onChange={(e) => setKind(e.target.value as Kind)}
+          >
+            <option value="credit">credit</option>
+            <option value="debit">debit</option>
+          </select>
+        </label>
+
+        <button
+          type="submit"
+          disabled={!canSubmit}
+          className="mt-1 rounded bg-emerald-600 px-4 py-2 text-white disabled:opacity-50"
+        >
+          Create account
+        </button>
+        {error && <span className="text-sm text-rose-600">Error: {error}</span>}
+      </form>
+
+      <div className="sm:col-span-2">
+        <h2 className="mb-3 font-semibold">Your accounts</h2>
+        {accounts.length === 0 ? (
+          <p className="text-sm text-slate-500">No accounts yet. Create one to get started.</p>
+        ) : (
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {accounts.map((a) => (
+              <li key={a.id} className="rounded-lg border border-slate-200 p-4">
+                <div className="flex items-baseline justify-between">
+                  <span className="font-medium">{a.name}</span>
+                  <span className="font-mono text-sm text-slate-500">••{a.last4}</span>
+                </div>
+                <div className="mt-1 text-xs text-slate-500">
+                  <span className="rounded bg-slate-100 px-1.5 py-0.5">{a.kind}</span>
+                  {a.purpose && <span className="ml-2">{a.purpose}</span>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function UploadView({
+  accounts,
+  goToAccounts,
+}: {
+  accounts: Account[];
+  goToAccounts: () => void;
+}) {
   const [accountId, setAccountId] = useState<number | null>(null);
   const [provider, setProvider] = useState<Provider>("bancolombia");
   const [kind, setKind] = useState<Kind>("credit");
@@ -51,31 +251,8 @@ export function App() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    void refreshAccounts();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  async function refreshAccounts() {
-    const res = await fetch("/api/accounts");
-    const data: Account[] = await res.json();
-    setAccounts(data);
-    if (data.length && accountId === null) setAccountId(data[0].id);
-  }
-
-  async function createAccount() {
-    const name = prompt("Account name?");
-    if (!name) return;
-    const last4 = prompt("Last 4 digits?") ?? "0000";
-    const body = { name, last4, purpose: "", kind };
-    const res = await fetch("/api/accounts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const created: Account = await res.json();
-    await refreshAccounts();
-    setAccountId(created.id);
-  }
+    if (accountId === null && accounts.length) setAccountId(accounts[0].id);
+  }, [accounts, accountId]);
 
   function buildForm(): FormData | null {
     if (!file || accountId === null) {
@@ -125,36 +302,34 @@ export function App() {
     }
   }
 
-  return (
-    <div className="mx-auto max-w-5xl p-6 font-sans text-slate-800">
-      <h1 className="mb-1 text-2xl font-bold">LazyAccountant</h1>
-      <p className="mb-6 text-sm text-slate-500">
-        Upload a statement — parsed locally, file not stored.
+  if (accounts.length === 0) {
+    return (
+      <p className="text-sm text-slate-500">
+        You need an account first.{" "}
+        <button className="text-sky-700 underline" onClick={goToAccounts}>
+          Create one
+        </button>
+        .
       </p>
+    );
+  }
 
+  return (
+    <div>
       <div className="grid grid-cols-1 gap-4 rounded-lg border border-slate-200 p-4 sm:grid-cols-4">
         <label className="flex flex-col text-sm">
           Account
-          <div className="flex gap-2">
-            <select
-              className="mt-1 flex-1 rounded border border-slate-300 p-2"
-              value={accountId ?? ""}
-              onChange={(e) => setAccountId(Number(e.target.value))}
-            >
-              {accounts.length === 0 && <option value="">No accounts</option>}
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name} ••{a.last4} ({a.kind})
-                </option>
-              ))}
-            </select>
-            <button
-              className="mt-1 rounded bg-slate-200 px-2 text-sm hover:bg-slate-300"
-              onClick={() => void createAccount()}
-            >
-              +
-            </button>
-          </div>
+          <select
+            className="mt-1 rounded border border-slate-300 p-2"
+            value={accountId ?? ""}
+            onChange={(e) => setAccountId(Number(e.target.value))}
+          >
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name} ••{a.last4} ({a.kind})
+              </option>
+            ))}
+          </select>
         </label>
 
         <label className="flex flex-col text-sm">
