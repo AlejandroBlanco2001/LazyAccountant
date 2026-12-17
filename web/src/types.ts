@@ -35,3 +35,63 @@ export interface ParseResult {
   transactions: Transaction[];
   summary: Summary;
 }
+
+export interface AccountInsights {
+  account_id: number;
+  name: string;
+  last4: string;
+  kind: Kind;
+  month_purchased: string;
+  month_installment: string;
+  month_count: number;
+  interest_paid_total: string;
+  committed_debt: string;
+  current_debt: string | null;
+  credit_used: string | null;
+  credit_available: string | null;
+  utilization: number | null;
+  min_payment: string | null;
+  last_payment: string | null;
+  paying_minimum: boolean | null;
+  next_due_date: string | null;
+}
+
+export interface DashboardTotals {
+  month_purchased: string;
+  month_installment: string;
+  interest_paid_total: string;
+  committed_debt: string;
+  current_debt: string;
+}
+
+export interface Dashboard {
+  month: string | null;
+  months_available: string[];
+  totals: DashboardTotals;
+  accounts: AccountInsights[];
+}
+
+export interface TrendPoint {
+  period: string;
+  total_debt: string | null;
+  utilization: number | null;
+  interest_total: string | null;
+}
+
+export interface AccountTrend {
+  account_id: number;
+  name: string;
+  kind: Kind;
+  points: TrendPoint[];
+}
+
+export interface MonthlySpend {
+  month: string;
+  purchased: string;
+  installment: string;
+}
+
+export interface Trends {
+  accounts: AccountTrend[];
+  monthly_spend: MonthlySpend[];
+}

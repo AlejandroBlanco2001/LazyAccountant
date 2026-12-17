@@ -113,10 +113,13 @@ class NubankParser(LineCreditParser):
         )
 
     def fill_summary(self, stmt: ParsedStatement, text: str) -> None:
-        """Read the page-1 summary labels and the billing period range."""
+        """Read the page-1 summary labels and the billing period range.
+
+        See docs/statement-formats.md for this format's label-mapping quirks.
+        """
         stmt.min_payment = find_cop(text, r"PAGO M[IÍ]NIMO\s*\$ ?([\d.,]+)")
-        stmt.total_debt = find_cop(text, r"Deuda a pagar este mes\s*\$ ?([\d.,]+)")
-        stmt.total_payment = stmt.total_debt
+        stmt.total_debt = find_cop(text, r"DEUDA TOTAL[^$]*\$ ?([\d.,]+)")
+        stmt.total_payment = stmt.min_payment
         stmt.credit_used = find_cop(text, r"Usado\s+Disponible\s*\n?\$ ?([\d.,]+)")
         stmt.credit_available = find_cop(text, r"Disponible[\s\S]{0,40}?\$[\d.,]+\s*\$ ?([\d.,]+)")
         stmt.interest_total = find_cop(text, r"Intereses \+ ?\$ ?([\d.,]+)")

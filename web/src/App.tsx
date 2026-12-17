@@ -1,17 +1,19 @@
 import { useEffect, useState } from "react";
 import type { Account } from "./types";
+import { DashboardView } from "./dashboard/DashboardView";
 import { AccountsView } from "./accounts/AccountsView";
 import { UploadView } from "./upload/UploadView";
 
-type View = "accounts" | "upload";
+type View = "dashboard" | "accounts" | "upload";
 
 const TABS: { id: View; label: string }[] = [
+  { id: "dashboard", label: "Dashboard" },
   { id: "accounts", label: "Accounts" },
   { id: "upload", label: "Upload" },
 ];
 
 export function App() {
-  const [view, setView] = useState<View>("accounts");
+  const [view, setView] = useState<View>("dashboard");
   const [accounts, setAccounts] = useState<Account[]>([]);
 
   useEffect(() => {
@@ -53,9 +55,9 @@ export function App() {
           ))}
         </nav>
 
-        {view === "accounts" ? (
-          <AccountsView accounts={accounts} onChange={refreshAccounts} />
-        ) : (
+        {view === "dashboard" && <DashboardView />}
+        {view === "accounts" && <AccountsView accounts={accounts} onChange={refreshAccounts} />}
+        {view === "upload" && (
           <UploadView accounts={accounts} goToAccounts={() => setView("accounts")} />
         )}
       </div>

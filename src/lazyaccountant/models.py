@@ -109,3 +109,92 @@ class ImportResult(SQLModel):
     imported: int
     skipped_duplicates: int
     summary: StatementSummary | None = None
+
+
+class AccountInsights(SQLModel):
+    """Money-decision metrics for one account, scoped to one statement cycle.
+
+    Spend is reported two ways: ``month_purchased`` is the full value of purchases newly made this
+    cycle (what you committed to), ``month_installment`` is the cuota portion billed this cycle
+    (what actually hits the bill). ``committed_debt`` is the future weight still owed on open
+    installment plans; ``interest_paid_total`` plus ``current_debt``/utilization/due come from that
+    cycle's statement snapshot, so the whole card reconciles against the statement shown.
+    """
+
+    account_id: int
+    name: str
+    last4: str
+    kind: AccountKind
+    month_purchased: Decimal
+    month_installment: Decimal
+    month_count: int
+    interest_paid_total: Decimal
+    committed_debt: Decimal
+    current_debt: Decimal | None = None
+    credit_used: Decimal | None = None
+    credit_available: Decimal | None = None
+    utilization: float | None = None
+    min_payment: Decimal | None = None
+    last_payment: Decimal | None = None
+    paying_minimum: bool | None = None
+    next_due_date: date | None = None
+
+
+class DashboardTotals(SQLModel):
+    """Account insights summed across every card."""
+
+    month_purchased: Decimal = Decimal(0)
+    month_installment: Decimal = Decimal(0)
+    interest_paid_total: Decimal = Decimal(0)
+    committed_debt: Decimal = Decimal(0)
+    current_debt: Decimal = Decimal(0)
+
+
+class Dashboard(SQLModel):
+    """Dashboard payload: per-card insights for the selected month, plus totals.
+
+    Shaped as one semantic response so both the UI and an LLM agent can consume it directly
+    without summing rows themselves. ``months_available`` drives the month picker.
+    """
+
+    month: str | None = None
+    months_available: list[str] = Field(default_factory=list)
+    totals: DashboardTotals = Field(default_factory=DashboardTotals)
+    accounts: list[AccountInsights] = Field(default_factory=list)
+
+
+class TrendPoint(SQLModel):
+    """One statement snapshot's trajectory values, keyed by its ``YYYY-MM`` period."""
+
+    period: str
+    total_debt: Decimal | None = None
+    utilization: float | None = None
+    interest_total: Decimal | None = None
+
+
+class AccountTrend(SQLModel):
+    """One account's statement snapshots over time, oldest first."""
+
+    account_id: int
+    name: str
+    kind: AccountKind
+    points: list[TrendPoint] = Field(default_factory=list)
+
+
+class MonthlySpend(SQLModel):
+    """Total spend in one ``YYYY-MM``, both bases (full purchase vs installment portion)."""
+
+    month: str
+    purchased: Decimal = Decimal(0)
+    installment: Decimal = Decimal(0)
+
+
+class Trends(SQLModel):
+    """Time-series payload for the dashboard charts: per-card trajectories + monthly spend.
+
+    Per-account snapshot series are returned raw (not pivoted) so the client can shape them per
+    chart; an LLM agent can read the trajectory directly too.
+    """
+
+    accounts: list[AccountTrend] = Field(default_factory=list)
+    monthly_spend: list[MonthlySpend] = Field(default_factory=list)

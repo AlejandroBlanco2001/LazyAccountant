@@ -4,7 +4,12 @@ import { StatementForm } from "./StatementForm";
 import { SummaryCard } from "./SummaryCard";
 import { TransactionTable } from "./TransactionTable";
 
-/** Upload tab: pick an account + PDF, preview the parse, then import. */
+/**
+ * Upload tab: pick an account + PDF, preview the parse, then import.
+ *
+ * The selected account defaults to the first one until the user picks another, derived during
+ * render rather than synced in an effect.
+ */
 export function UploadView({
   accounts,
   goToAccounts,
@@ -20,8 +25,6 @@ export function UploadView({
   const [status, setStatus] = useState<string>("");
   const [busy, setBusy] = useState(false);
 
-  // Default to the first account until the user explicitly picks one; derived
-  // during render so we don't sync state inside an effect.
   const accountId = pickedId ?? accounts[0]?.id ?? null;
 
   function buildForm(): FormData | null {

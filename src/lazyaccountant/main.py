@@ -10,6 +10,7 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from sqlmodel import Session, select
 
+from lazyaccountant.analytics import build_dashboard, build_trends
 from lazyaccountant.db import create_db_and_tables, get_session
 from lazyaccountant.models import (
     Account,
@@ -17,10 +18,12 @@ from lazyaccountant.models import (
     AccountKind,
     Category,
     CategoryCreate,
+    Dashboard,
     ImportResult,
     Provider,
     StatementSummary,
     Transaction,
+    Trends,
 )
 from lazyaccountant.parsers import ParsedStatement, ParsedTransaction, get_parser
 
@@ -67,6 +70,24 @@ def create_category(data: CategoryCreate, session: SessionDep) -> Category:
 def list_categories(session: SessionDep) -> Sequence[Category]:
     """List all categories."""
     return session.exec(select(Category)).all()
+
+
+@app.get("/api/dashboard", response_model=Dashboard)
+def dashboard(session: SessionDep, month: str | None = None) -> Dashboard:
+    """Per-card spending insights for the given ``YYYY-MM`` (newest month with data if omitted)."""
+    accounts = session.exec(select(Account)).all()
+    transactions = session.exec(select(Transaction)).all()
+    summaries = session.exec(select(StatementSummary)).all()
+    return build_dashboard(accounts, transactions, summaries, month)
+
+
+@app.get("/api/trends", response_model=Trends)
+def trends(session: SessionDep) -> Trends:
+    """Time-series for the charts: per-card debt/utilization/interest + monthly spend."""
+    accounts = session.exec(select(Account)).all()
+    transactions = session.exec(select(Transaction)).all()
+    summaries = session.exec(select(StatementSummary)).all()
+    return build_trends(accounts, transactions, summaries)
 
 
 def _require_account(session: Session, account_id: int) -> Account:

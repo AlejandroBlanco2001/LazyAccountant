@@ -69,7 +69,6 @@ describe("UploadView", () => {
     await user.click(screen.getByTestId("upload-preview"));
 
     const table = await screen.findByTestId("transaction-table");
-    // Table rows are selected by class, per the testing convention.
     const rows = table.querySelectorAll("tr.tx-row");
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent("Store A");

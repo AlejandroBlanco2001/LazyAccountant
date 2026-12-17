@@ -57,13 +57,18 @@ class RappiCardParser(LineCreditParser):
         )
 
     def fill_summary(self, stmt: ParsedStatement, text: str) -> None:
-        """Read the page-1 summary labels and the Desde/Hasta billing period."""
+        """Read the page-1 summary labels and the Desde/Hasta billing period.
+
+        See docs/statement-formats.md for this format's layout quirks.
+        """
         stmt.total_payment = find_cop(text, r"Pago total\s*\$ ?([\d.,]+)")
         stmt.total_debt = stmt.total_payment
         stmt.min_payment = find_cop(text, r"Pago m[ií]nimo\s*\$ ?([\d.,]+)")
-        stmt.credit_used = find_cop(text, r"Cupo utilizado\s*\$ ?([\d.,]+)")
-        stmt.credit_available = find_cop(text, r"Saldo disponible[\s\S]{0,20}?\$ ?([\d.,]+)")
         stmt.interest_total = find_cop(text, r"Intereses corrientes del mes\s*\$ ?([\d.,]+)")
+        stmt.credit_used = stmt.total_debt
+        limit = find_cop(text, r"Cupo total:\s*\$ ?([\d.,]+)")
+        if limit is not None and stmt.credit_used is not None:
+            stmt.credit_available = limit - stmt.credit_used
         due = re.search(r"Fecha de pago[\s\S]{0,40}?(\d{1,2}) (\w+)\.? (\d{4})", text)
         if due:
             stmt.due_date = spanish_date(due.group(1), due.group(2), due.group(3))

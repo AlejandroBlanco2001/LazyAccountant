@@ -53,3 +53,13 @@ amount paid, interest total, period, due date).
 ## Quality bar
 ruff + mypy (strict) must pass. Each provider parser is covered by a golden test against the
 committed sample PDFs in `samples/`.
+
+**Comments are liabilities — keep only the ones that earn their place.** A comment should explain
+something genuinely non-obvious (a tricky algorithm, a surprising workaround, a reconciliation that
+isn't self-evident). It should not:
+- restate what the code already says, or justify code that should instead be fixed;
+- enforce a rule — encode rules in lint, formatters, types, tests, or CI so they actually hold.
+
+Prefer a docstring (Python) or `/** */` doc comment (TypeScript) over an inline comment, and put
+cross-cutting or format nuance in `docs/` (per-provider statement quirks live in
+`docs/statement-formats.md`). This is a judgement call enforced by review, not a lint gate.
