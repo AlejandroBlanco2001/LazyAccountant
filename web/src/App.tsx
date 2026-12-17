@@ -281,7 +281,7 @@ function AccountsView({
 }
 
 function UploadView({ accounts, goToAccounts }: { accounts: Account[]; goToAccounts: () => void }) {
-  const [accountId, setAccountId] = useState<number | null>(null);
+  const [pickedId, setPickedId] = useState<number | null>(null);
   const [provider, setProvider] = useState<Provider>("bancolombia");
   const [kind, setKind] = useState<Kind>("credit");
   const [file, setFile] = useState<File | null>(null);
@@ -289,9 +289,9 @@ function UploadView({ accounts, goToAccounts }: { accounts: Account[]; goToAccou
   const [status, setStatus] = useState<string>("");
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (accountId === null && accounts.length) setAccountId(accounts[0].id);
-  }, [accounts, accountId]);
+  // Default to the first account until the user explicitly picks one; derived
+  // during render so we don't sync state inside an effect.
+  const accountId = pickedId ?? accounts[0]?.id ?? null;
 
   function buildForm(): FormData | null {
     if (!file || accountId === null) {
@@ -371,7 +371,7 @@ function UploadView({ accounts, goToAccounts }: { accounts: Account[]; goToAccou
               data-testid="upload-account"
               className="select select-bordered brutal-sm w-full bg-base-100"
               value={accountId ?? ""}
-              onChange={(e) => setAccountId(Number(e.target.value))}
+              onChange={(e) => setPickedId(Number(e.target.value))}
             >
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>

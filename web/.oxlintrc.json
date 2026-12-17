@@ -1,0 +1,47 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "react"],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {},
+  "env": {
+    "builtin": true,
+    "browser": true,
+    "es2024": true
+  },
+  "overrides": [
+    {
+      "files": ["**/*.test.{ts,tsx}"],
+      "rules": {
+        "no-restricted-properties": [
+          "error",
+          {
+            "property": "getByText",
+            "message": "Avoid *ByText queries — select by data-testid (getByTestId), or by class for table rows."
+          },
+          {
+            "property": "getAllByText",
+            "message": "Avoid *ByText queries — select by data-testid (getByTestId), or by class for table rows."
+          },
+          {
+            "property": "queryByText",
+            "message": "Avoid *ByText queries — select by data-testid (getByTestId), or by class for table rows."
+          },
+          {
+            "property": "queryAllByText",
+            "message": "Avoid *ByText queries — select by data-testid (getByTestId), or by class for table rows."
+          },
+          {
+            "property": "findByText",
+            "message": "Avoid *ByText queries — select by data-testid (getByTestId), or by class for table rows."
+          },
+          {
+            "property": "findAllByText",
+            "message": "Avoid *ByText queries — select by data-testid (getByTestId), or by class for table rows."
+          }
+        ]
+      }
+    }
+  ]
+}

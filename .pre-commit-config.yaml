@@ -21,13 +21,13 @@ repos:
         pass_filenames: false
       # Frontend hooks only run when files under web/ are staged.
       - id: web-lint
-        name: web eslint
+        name: web oxlint
         entry: bash -c 'cd web && npm run lint'
         language: system
         files: ^web/.*\.(ts|tsx)$
         pass_filenames: false
       - id: web-format
-        name: web prettier
+        name: web oxfmt
         entry: bash -c 'cd web && npm run format:check'
         language: system
         files: ^web/.*\.(ts|tsx|css|html|json)$
