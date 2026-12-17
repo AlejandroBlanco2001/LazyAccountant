@@ -33,11 +33,17 @@ _FOOTER = ("Nu Financiera", "NIT", "Fecha Descripción")
 
 
 class NubankParser(LineCreditParser):
+    """NuBank credit statements, whose transaction rows wrap across physical lines."""
+
     provider: ClassVar[Provider] = Provider.NUBANK
 
     def iter_rows(self, text: str) -> Iterable[str]:
-        """Reassemble logical rows: a row starts at "DD MON ..." and absorbs its wrap lines
-        (the split-off year, a short merchant tail, or "↪" sub-lines) — not prose."""
+        """Reassemble logical rows from physical lines.
+
+        A row starts at "DD MON ..." and absorbs its wrap lines — the split-off year, a short
+        merchant tail, or "↪" payment/FX sub-lines — while stopping before the next row or footer
+        prose.
+        """
         lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
         rows: list[str] = []
         i = 0
@@ -56,15 +62,21 @@ class NubankParser(LineCreditParser):
         return rows
 
     def parse_row(self, row: str) -> ParsedTransaction | None:
+        """Parse one reassembled logical row.
+
+        The five amount columns are value, monthly value, interest charged, amount due this month,
+        and remaining balance. Rows with fewer amounts are payments or other non-purchases and are
+        skipped, as are "Pago" rows. The merchant is the text before the first amount joined with
+        the wrapped tail after the last amount, minus the split-off year.
+        """
         body = re.sub(r"^\d{2} [A-Z]{3} ", "", row)
-        # Drop any "↪ ..." sub-fragments (payment breakdowns, FX commission).
         body = body.split("↪", 1)[0].strip()
 
         first = body.find("$")
         if first == -1:
             return None
         amounts = _AMOUNT.findall(body)
-        if len(amounts) < 5:  # payments ("Pago") and non-purchase rows have fewer columns
+        if len(amounts) < 5:
             return None
 
         year_m = _YEAR.search(body)
@@ -74,7 +86,7 @@ class NubankParser(LineCreditParser):
         last = list(_AMOUNT.finditer(body))[-1]
         tail = body[last.end() :]
         merchant = f"{pre} {_YEAR.sub('', tail)}".strip()
-        merchant = re.sub(r"^\d{4}\s*", "", merchant)  # strip inline leading year
+        merchant = re.sub(r"^\d{4}\s*", "", merchant)
         merchant = re.sub(r"\s+", " ", merchant).strip()
         if merchant.lower().startswith("pago"):
             return None
@@ -101,6 +113,7 @@ class NubankParser(LineCreditParser):
         )
 
     def fill_summary(self, stmt: ParsedStatement, text: str) -> None:
+        """Read the page-1 summary labels and the billing period range."""
         stmt.min_payment = find_cop(text, r"PAGO M[IÍ]NIMO\s*\$ ?([\d.,]+)")
         stmt.total_debt = find_cop(text, r"Deuda a pagar este mes\s*\$ ?([\d.,]+)")
         stmt.total_payment = stmt.total_debt
@@ -119,12 +132,15 @@ class NubankParser(LineCreditParser):
 
 
 def _is_wrap(line: str, had_inline_year: bool) -> bool:
-    """Is ``line`` a wrap of the current transaction (not a new row or footer prose)?"""
+    """Is ``line`` a wrap of the current transaction (not a new row or footer prose)?
+
+    A wrap is the split-off year line (optionally with a merchant tail), a "↪" payment/FX
+    sub-line, or a short merchant tail that followed an inline-year start line (e.g. "Claude Sub").
+    """
     if _START.match(line) or line.startswith(_FOOTER):
         return False
-    if re.match(r"^\d{4}\b", line):  # split-off year, optionally with merchant tail
+    if re.match(r"^\d{4}\b", line):
         return True
-    if "↪" in line:  # payment breakdown / FX commission sub-line
+    if "↪" in line:
         return True
-    # Short merchant tail that wrapped after an inline-year start line (e.g. "Claude Sub").
     return had_inline_year and "$" not in line and len(line) <= 20

@@ -21,11 +21,11 @@ import pdfplumber
 
 from lazyaccountant.models import AccountKind, Provider
 
-# --- Data carried out of a parse ------------------------------------------
-
 
 @dataclass
 class ParsedTransaction:
+    """A single transaction extracted from a statement, provider-agnostic."""
+
     date: date | None
     merchant: str
     amount: Decimal
@@ -39,6 +39,8 @@ class ParsedTransaction:
 
 @dataclass
 class ParsedStatement:
+    """Everything parsed from one statement: its transactions and summary snapshot."""
+
     transactions: list[ParsedTransaction] = field(default_factory=list)
     statement_period: str = ""
     period_start: date | None = None
@@ -52,8 +54,6 @@ class ParsedStatement:
     amount_paid: Decimal | None = None
     interest_total: Decimal | None = None
 
-
-# --- Shared helpers -------------------------------------------------------
 
 SPANISH_MONTHS = {
     "ene": 1, "feb": 2, "mar": 3, "abr": 4, "may": 5, "jun": 6,
@@ -80,6 +80,7 @@ def parse_pct(s: str) -> Decimal:
 
 
 def spanish_date(day: str, month: str, year: str) -> date | None:
+    """Build a date from day/year numbers and a Spanish month name, or None if unrecognized."""
     month_num = SPANISH_MONTHS.get(month.lower().rstrip("."))
     if month_num is None:
         return None
@@ -89,10 +90,14 @@ def spanish_date(day: str, month: str, year: str) -> date | None:
 def set_period(
     stmt: ParsedStatement, day1: str, mon1: str, day2: str, mon2: str, year: str
 ) -> None:
-    """Set period_start/end + a normalized ``YYYY-MM`` statement_period from a billing range."""
+    """Set period_start/end + a normalized ``YYYY-MM`` statement_period from a billing range.
+
+    ``year`` applies to the end date; if the start month is later than the end month the range
+    crossed a year boundary and the start is pulled back one year.
+    """
     end = spanish_date(day2, mon2, year)
     start = spanish_date(day1, mon1, year)
-    if start and end and start > end:  # range crosses a year boundary
+    if start and end and start > end:
         start = start.replace(year=start.year - 1)
     stmt.period_start = start
     stmt.period_end = end
@@ -107,6 +112,7 @@ def extract_text(data: bytes) -> str:
 
 
 def find_cop(text: str, pattern: str) -> Decimal | None:
+    """Search ``text`` for ``pattern`` and parse its first group as a peso amount, else None."""
     m = re.search(pattern, text)
     return parse_cop(m.group(1)) if m else None
 
@@ -127,9 +133,6 @@ def untriple(text: str) -> str:
         return tok
 
     return re.sub(r"\S+", fix, text)
-
-
-# --- Template --------------------------------------------------------------
 
 
 class StatementParser(ABC):

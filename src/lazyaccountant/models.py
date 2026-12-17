@@ -12,11 +12,15 @@ from sqlmodel import Field, SQLModel
 
 
 class AccountKind(StrEnum):
+    """Whether an account (and the statement being uploaded) is debit or credit."""
+
     DEBIT = "debit"
     CREDIT = "credit"
 
 
 class Provider(StrEnum):
+    """A supported statement provider."""
+
     BANCOLOMBIA = "bancolombia"
     NUBANK = "nubank"
     RAPPICARD = "rappicard"
@@ -26,10 +30,9 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-# --- Tables ---------------------------------------------------------------
-
-
 class Account(SQLModel, table=True):
+    """A bank account the user owns (debit or credit)."""
+
     id: int | None = Field(default=None, primary_key=True)
     name: str
     last4: str = Field(min_length=4, max_length=4)
@@ -39,12 +42,16 @@ class Account(SQLModel, table=True):
 
 
 class Category(SQLModel, table=True):
+    """A user-defined label for grouping transactions."""
+
     id: int | None = Field(default=None, primary_key=True)
     name: str = Field(unique=True)
     color: str | None = None
 
 
 class Transaction(SQLModel, table=True):
+    """One transaction parsed from a statement and attached to an account."""
+
     id: int | None = Field(default=None, primary_key=True)
     account_id: int = Field(foreign_key="account.id", index=True)
     date: date | None = None
@@ -62,6 +69,8 @@ class Transaction(SQLModel, table=True):
 
 
 class StatementSummary(SQLModel, table=True):
+    """One snapshot per uploaded statement, for tracking debt and utilization over time."""
+
     id: int | None = Field(default=None, primary_key=True)
     account_id: int = Field(foreign_key="account.id", index=True)
     statement_period: str = ""
@@ -78,10 +87,9 @@ class StatementSummary(SQLModel, table=True):
     created_at: datetime = Field(default_factory=_now)
 
 
-# --- API schemas ----------------------------------------------------------
-
-
 class AccountCreate(SQLModel):
+    """Request body for creating an account."""
+
     name: str
     last4: str = Field(min_length=4, max_length=4)
     purpose: str = ""
@@ -89,11 +97,15 @@ class AccountCreate(SQLModel):
 
 
 class CategoryCreate(SQLModel):
+    """Request body for creating a category."""
+
     name: str
     color: str | None = None
 
 
 class ImportResult(SQLModel):
+    """Response from importing a statement: counts plus the stored summary snapshot."""
+
     imported: int
     skipped_duplicates: int
     summary: StatementSummary | None = None

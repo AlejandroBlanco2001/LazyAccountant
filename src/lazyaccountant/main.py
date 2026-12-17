@@ -29,6 +29,7 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):  # type: ignore[no-untyped-def]
+    """Create database tables on startup."""
     create_db_and_tables()
     yield
 
@@ -36,11 +37,9 @@ async def lifespan(app: FastAPI):  # type: ignore[no-untyped-def]
 app = FastAPI(title="LazyAccountant", lifespan=lifespan)
 
 
-# --- Accounts -------------------------------------------------------------
-
-
 @app.post("/api/accounts", response_model=Account)
 def create_account(data: AccountCreate, session: SessionDep) -> Account:
+    """Create an account."""
     account = Account.model_validate(data)
     session.add(account)
     session.commit()
@@ -50,14 +49,13 @@ def create_account(data: AccountCreate, session: SessionDep) -> Account:
 
 @app.get("/api/accounts", response_model=list[Account])
 def list_accounts(session: SessionDep) -> Sequence[Account]:
+    """List all accounts."""
     return session.exec(select(Account)).all()
-
-
-# --- Categories -----------------------------------------------------------
 
 
 @app.post("/api/categories", response_model=Category)
 def create_category(data: CategoryCreate, session: SessionDep) -> Category:
+    """Create a category."""
     category = Category.model_validate(data)
     session.add(category)
     session.commit()
@@ -67,13 +65,12 @@ def create_category(data: CategoryCreate, session: SessionDep) -> Category:
 
 @app.get("/api/categories", response_model=list[Category])
 def list_categories(session: SessionDep) -> Sequence[Category]:
+    """List all categories."""
     return session.exec(select(Category)).all()
 
 
-# --- Statements -----------------------------------------------------------
-
-
 def _require_account(session: Session, account_id: int) -> Account:
+    """Return the account or raise 404."""
     account = session.get(Account, account_id)
     if account is None:
         raise HTTPException(status_code=404, detail="Account not found")
@@ -81,17 +78,19 @@ def _require_account(session: Session, account_id: int) -> Account:
 
 
 async def _parse_upload(file: UploadFile, provider: Provider, kind: AccountKind) -> ParsedStatement:
+    """Parse the uploaded file in memory; its bytes are never persisted. 400 on bad combo."""
     try:
         parser = get_parser(provider, kind)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    data = await file.read()  # file bytes are discarded after parsing — never persisted
+    data = await file.read()
     return parser(data)
 
 
 def _to_transaction(
     parsed: ParsedTransaction, account_id: int, statement_period: str
 ) -> Transaction:
+    """Convert a parsed transaction into a persistable Transaction for the given account."""
     return Transaction(
         account_id=account_id,
         date=parsed.date,
@@ -158,6 +157,7 @@ async def import_statement(
 
 
 def _build_summary(stmt: ParsedStatement, account_id: int) -> StatementSummary:
+    """Build a StatementSummary snapshot for the given account from a parsed statement."""
     return StatementSummary(
         account_id=account_id,
         statement_period=stmt.statement_period,

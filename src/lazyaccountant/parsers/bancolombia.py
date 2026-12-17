@@ -31,7 +31,6 @@ from lazyaccountant.parsers.base import (
     untriple,
 )
 
-# auth  date  merchant  $amount  N/M  $cuota  monthly%  annual%  $saldo
 _CREDIT_ROW = re.compile(
     r"^(?P<auth>\d{6})\s+(?P<date>\d{2}/\d{2}/\d{4})\s+(?P<merchant>.+?)\s+"
     r"\$\s*(?P<amount>-?[\d.,]+)\s+(?P<n>\d+)/(?P<m>\d+)\s+"
@@ -43,12 +42,22 @@ _DAY = re.compile(r"^\d{1,2}$")
 
 
 class BancolombiaParser(LineCreditParser):
+    """Bancolombia debit and credit statements.
+
+    Credit uses the inherited line-based skeleton; debit overrides ``parse_debit`` with a
+    coordinate-based reconstruction because its descriptions wrap around the date line.
+    """
+
     provider: ClassVar[Provider] = Provider.BANCOLOMBIA
     kinds: ClassVar[frozenset[AccountKind]] = frozenset({AccountKind.CREDIT, AccountKind.DEBIT})
 
-    # --- credit -----------------------------------------------------------
-
     def parse_row(self, row: str) -> ParsedTransaction | None:
+        """Match one credit movement line.
+
+        Columns are: authorization number, date, merchant, movement value, installment count
+        ``N/M``, monthly cuota, monthly %, annual %, pending balance. Non-movement lines (interest
+        and payment postings) lack this shape and return None.
+        """
         m = _CREDIT_ROW.match(row)
         if not m:
             return None
@@ -65,6 +74,7 @@ class BancolombiaParser(LineCreditParser):
         )
 
     def fill_summary(self, stmt: ParsedStatement, text: str) -> None:
+        """Read the page-1 summary, which is rendered with every character tripled."""
         summ = untriple(text)
         stmt.credit_available = find_cop(summ, r"Disponible:\s*\$ ?([\d.,]+)")
         cupo = find_cop(summ, r"Cupo total:\s*\$ ?([\d.,]+)")
@@ -81,9 +91,8 @@ class BancolombiaParser(LineCreditParser):
         if period:
             set_period(stmt, *period.group(1, 2, 3, 4, 5))
 
-    # --- debit (positional) ----------------------------------------------
-
     def parse_debit(self, data: bytes) -> ParsedStatement:
+        """Parse the debit movements export page by page, deriving the period from the dates."""
         stmt = ParsedStatement()
         with pdfplumber.open(BytesIO(data)) as pdf:
             for page in pdf.pages:
@@ -96,22 +105,27 @@ class BancolombiaParser(LineCreditParser):
 
 
 def _parse_debit_page(words: list[dict[str, Any]]) -> list[ParsedTransaction]:
-    # Group words into visual lines by rounded vertical position.
+    """Reconstruct one debit page's transactions from word coordinates.
+
+    Words are grouped into visual lines by vertical position. A line with a date at the far left
+    and a value at the far right anchors a transaction; description-column words (which may sit on
+    the line above or below the date) are assigned to the vertically nearest anchor, so merchants
+    that wrap around the date line are rejoined. Description words outside the transaction band are
+    dropped to exclude the page header and footer.
+    """
     lines: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for w in words:
         lines[round(float(w["top"]))].append(w)
 
-    anchors: list[tuple[int, date, Decimal]] = []  # (top, date, amount)
-    desc_words: list[tuple[int, float, str]] = []  # (top, x0, text)
+    anchors: list[tuple[int, date, Decimal]] = []
+    desc_words: list[tuple[int, float, str]] = []
 
     for top, line_words in lines.items():
         line_words.sort(key=lambda w: float(w["x0"]))
         texts = [str(w["text"]) for w in line_words]
-        # A transaction anchor: date "DD mon YYYY" at the far left + a value on the right.
         anchor = _debit_anchor(line_words, texts)
         if anchor is not None:
             anchors.append((top, anchor[0], anchor[1]))
-        # Description-column words live between the date and reference columns (x in [120, 285)).
         for w in line_words:
             x0 = float(w["x0"])
             if 120 <= x0 < 285:
@@ -120,12 +134,10 @@ def _parse_debit_page(words: list[dict[str, Any]]) -> list[ParsedTransaction]:
     if not anchors:
         return []
 
-    # Keep only description words inside the transaction band (drops page header/footer rows).
     anchor_tops = [a[0] for a in anchors]
     lo, hi = min(anchor_tops) - 15, max(anchor_tops) + 15
     desc_words = [(t, x, txt) for (t, x, txt) in desc_words if lo <= t <= hi]
 
-    # Assign each description word to the nearest anchor by vertical distance.
     merchant_parts: dict[int, list[tuple[int, float, str]]] = defaultdict(list)
     for top, x0, txt in desc_words:
         nearest = min(anchor_tops, key=lambda at: abs(at - top))
@@ -144,9 +156,13 @@ def _parse_debit_page(words: list[dict[str, Any]]) -> list[ParsedTransaction]:
 def _debit_anchor(
     line_words: list[dict[str, Any]], texts: list[str]
 ) -> tuple[date, Decimal] | None:
+    """Return (date, amount) if a line is a transaction anchor, else None.
+
+    An anchor has its first three tokens forming a ``DD mon YYYY`` date and its value tokens in the
+    right-most column (x0 >= 450).
+    """
     if len(texts) < 4:
         return None
-    # Left three tokens form the date; value sits in the right-most column (x0 >= 450).
     if not (_DAY.match(texts[0]) and texts[1].lower().rstrip(".") in SPANISH_MONTHS):
         return None
     d = spanish_date(texts[0], texts[1], texts[2])

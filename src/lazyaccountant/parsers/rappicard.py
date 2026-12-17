@@ -22,7 +22,6 @@ from lazyaccountant.parsers.base import (
     spanish_date,
 )
 
-# card  YYYY-MM-DD  merchant  $valor  $capital  N de M  $pending  M.V%  E.A%
 _ROW = re.compile(
     r"^(?P<card>Virtual|Fisica|F[ií]sica)\s+(?P<date>\d{4}-\d{2}-\d{2})\s+"
     r"(?P<merchant>.+?)\s+\$\s*(?P<valor>-?[\d.,]+)\s+\$\s*(?P<cap>-?[\d.,]+)\s+"
@@ -31,9 +30,17 @@ _ROW = re.compile(
 
 
 class RappiCardParser(LineCreditParser):
+    """RappiCard (Davivienda) credit statements."""
+
     provider: ClassVar[Provider] = Provider.RAPPICARD
 
     def parse_row(self, row: str) -> ParsedTransaction | None:
+        """Match one transaction line.
+
+        Columns are: card, date, merchant, transaction value, billed capital, installment count
+        ``N de M``, pending capital, monthly rate, annual rate. Payment and fee rows carry ``N/A``
+        installments, so they fail this match and are skipped.
+        """
         m = _ROW.match(row)
         if not m:
             return None
@@ -50,6 +57,7 @@ class RappiCardParser(LineCreditParser):
         )
 
     def fill_summary(self, stmt: ParsedStatement, text: str) -> None:
+        """Read the page-1 summary labels and the Desde/Hasta billing period."""
         stmt.total_payment = find_cop(text, r"Pago total\s*\$ ?([\d.,]+)")
         stmt.total_debt = stmt.total_payment
         stmt.min_payment = find_cop(text, r"Pago m[ií]nimo\s*\$ ?([\d.,]+)")
