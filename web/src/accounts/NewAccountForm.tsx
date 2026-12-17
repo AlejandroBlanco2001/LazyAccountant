@@ -43,7 +43,7 @@ export function NewAccountForm({ onCreated }: { onCreated: () => Promise<void> }
         e.preventDefault();
         void submit();
       }}
-      className="flex flex-col gap-4 lg:col-span-2"
+      className="glass flex flex-col gap-4 rounded-2xl p-6 lg:col-span-2"
     >
       <h2 className="text-xs font-semibold uppercase tracking-wider text-base-content/70">
         New account
@@ -53,7 +53,7 @@ export function NewAccountForm({ onCreated }: { onCreated: () => Promise<void> }
         <span className="mb-1 block text-sm font-medium text-base-content/70">Name</span>
         <input
           data-testid="new-account-name"
-          className="input input-bordered w-full border-base-300 bg-base-200"
+          className="input input-bordered w-full border-white/10 bg-white/5"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
@@ -63,7 +63,7 @@ export function NewAccountForm({ onCreated }: { onCreated: () => Promise<void> }
         <span className="mb-1 block text-sm font-medium text-base-content/70">Last 4 digits</span>
         <input
           data-testid="new-account-last4"
-          className="input input-bordered w-full border-base-300 bg-base-200 font-mono tracking-widest"
+          className="input input-bordered w-full border-white/10 bg-white/5 font-mono tracking-widest"
           value={last4}
           onChange={(e) => setLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
           inputMode="numeric"
@@ -75,7 +75,7 @@ export function NewAccountForm({ onCreated }: { onCreated: () => Promise<void> }
             id="new-account-last4-error"
             data-testid="new-account-last4-error"
             role="alert"
-            className="mt-1 text-xs font-bold text-error"
+            className="mt-1 text-xs font-bold text-red-400"
           >
             Must be exactly 4 digits.
           </span>
@@ -88,7 +88,7 @@ export function NewAccountForm({ onCreated }: { onCreated: () => Promise<void> }
         </span>
         <input
           data-testid="new-account-purpose"
-          className="input input-bordered w-full border-base-300 bg-base-200"
+          className="input input-bordered w-full border-white/10 bg-white/5"
           value={purpose}
           onChange={(e) => setPurpose(e.target.value)}
         />
@@ -103,8 +103,8 @@ export function NewAccountForm({ onCreated }: { onCreated: () => Promise<void> }
               type="button"
               data-testid={`new-account-kind-${k}`}
               onClick={() => setKind(k)}
-              className={`btn join-item flex-1 border-base-300 font-bold ${
-                kind === k ? "btn-neutral" : "bg-base-200"
+              className={`btn join-item flex-1 border-white/10 font-bold ${
+                kind === k ? "btn-neutral" : "bg-white/5"
               }`}
             >
               {k}
@@ -117,12 +117,16 @@ export function NewAccountForm({ onCreated }: { onCreated: () => Promise<void> }
         type="submit"
         data-testid="new-account-submit"
         disabled={!canSubmit}
-        className="btn btn-primary brutal-sm press self-start font-bold"
+        className="btn btn-primary lift self-start font-bold"
       >
         {busy ? "Creating…" : "Create account"}
       </button>
       {error && (
-        <span data-testid="new-account-error" role="alert" className="text-sm font-bold text-error">
+        <span
+          data-testid="new-account-error"
+          role="alert"
+          className="text-sm font-bold text-red-400"
+        >
           Error: {error}
         </span>
       )}

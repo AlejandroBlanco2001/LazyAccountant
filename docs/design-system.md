@@ -1,230 +1,205 @@
 # LazyAccountant design system
 
-The frontend (`web/`) uses a single, opinionated look: **cool paper / editorial-brutalist**. A
-neutral off-white background, ink-black text, teal + slate accents, generous whitespace, and hard
-offset shadows used sparingly as an accent on interactive elements. It's built on **daisyUI 5**
-(component classes) over **Tailwind v4**, with a custom daisyUI theme and a few brutalist utilities.
+The frontend (`web/`) uses a single, opinionated look: **glassmorphism on a dark, vibrant
+backdrop** — a finance-dashboard aesthetic (trust blue + profit green on dark) with frosted,
+translucent panels floating over a colorful gradient. It's built on **daisyUI 5** (component
+classes) over **Tailwind v4**, with a custom daisyUI theme and a few glass utilities.
 
 This doc is the reference for building new components so they match. The source of truth for
 tokens is `web/src/index.css`; this document explains how to use them.
 
 ## Principles
 
-- **Cool paper, not white — and not cream.** Surfaces are shades of a cool, neutral off-white; text
-  is ink. Never `bg-white` / `text-black`, and avoid warm/cream tints (they read as someone else's
-  brand).
-- **Free-form over boxed.** Prefer whitespace and thin hairline rules (`border-base-300`) to
-  separate sections rather than wrapping everything in cards. Reach for a bordered/boxed container
-  only when grouping genuinely needs it — most views are just headings, rules, and spacing.
-- **Hard shadows are an accent, not a frame.** The offset shadow (`brutal-sm` + `press`) lives on
-  buttons (and optionally a selected toggle), not on containers, inputs, or panels.
-- **Chunky, tactile type.** Bold/black weights for anything titular; buttons visibly "press" on
-  click.
-- **Low noise, no placeholders.** Labels carry meaning — don't add placeholder text to inputs.
-  Empty states say what to do, not "N/A".
-- **Experimental over corporate.** Favor the distinctive treatment over a safe, generic one.
+- **Dark + vibrant, never flat.** The page sits on a fixed multi-color radial gradient over
+  `#0f172a`. Panels are frosted glass that refract it. Never a plain solid or pure-white surface.
+- **Glass for grouping.** Group related content in a frosted panel (`glass` + `rounded-2xl`):
+  translucent white fill, `backdrop-filter: blur(15px)`, a 1px light border, soft drop shadow.
+  Layer panels for depth; keep blur in the 10–20px range.
+- **Depth through light, not hard edges.** Elevation reads via blur + translucency + a subtle
+  shadow and a `lift` on hover — not heavy borders or offset shadows.
+- **Content first, type steps down.** Only the page title and primary buttons are heavy; labels and
+  scaffolding recede (see Typography). Numbers are mono.
+- **Low noise, no placeholders.** Labels carry meaning — don't add placeholder text. Empty states
+  say what to do.
+- **SVG icons only** (Lucide/Heroicons) if/when icons are added — never emoji.
 
 ## Theme tokens
 
-Defined as the daisyUI theme `paper` in `web/src/index.css` (set as the default; `<html>` also
-carries `data-theme="paper"`). Use the daisyUI semantic classes (`bg-base-200`, `text-primary`,
+Defined as the daisyUI theme `glass` in `web/src/index.css` (default; `<html>` carries
+`data-theme="glass"`, `color-scheme: dark`). Use daisyUI semantic classes (`text-primary`,
 `btn-secondary`, …) rather than raw hex so the theme stays swappable.
 
-| Token                  | Hex       | Use                                              |
-| ---------------------- | --------- | ------------------------------------------------ |
-| `base-100`             | `#eceeea` | Page background                                   |
-| `base-200`             | `#e2e4df` | Fields (inputs/selects), unselected toggle        |
-| `base-300`             | `#cfd2cb` | Hairline rules & borders                          |
-| `base-content`         | `#1e201d` | Ink — all body text                               |
-| `primary`              | `#2f6a62` | Teal — primary actions, credit marker             |
-| `secondary`            | `#44577b` | Slate blue — secondary actions, debit marker      |
-| `accent`               | `#7d9a88` | Sage — sparingly, highlights                      |
-| `neutral`              | `#1e201d` | Ink fills — selected toggle                       |
-| `info` / `success` / `warning` / `error` | `#3f6b86` / `#3f7a52` / `#c2922f` / `#b23a44` | Status |
+| Token            | Hex       | Use                                             |
+| ---------------- | --------- | ----------------------------------------------- |
+| `base-100`       | `#0f172a` | App background (beneath the gradient)            |
+| `base-200`       | `#192134` | Opaque card fallback                             |
+| `base-300`       | `#243049` | Opaque borders                                   |
+| `base-content`   | `#f8fafc` | Near-white text                                  |
+| `primary`        | `#1e40af` | Trust blue — primary CTA, active tab fill        |
+| `secondary`      | `#3b82f6` | Bright blue — secondary action, title accent     |
+| `accent`         | `#059669` | Profit green — fills                             |
+| `neutral`        | `#192134` | Ink fill — selected toggle                       |
+| `success` / `warning` / `error` / `info` | `#059669` / `#d97706` / `#dc2626` / `#3b82f6` | Status (as fills) |
 
-Muted text uses opacity on ink, but **never below the contrast floor** (see Accessibility):
-`text-base-content/70` (≈5.6:1) is the lightest allowed for normal text; `/60` only for large bold
-text such as an inactive tab. Don't reach for lighter opacity to make something quieter — use size,
-weight, and uppercase instead. Shape tokens: `--radius-box: 0.375rem`,
-`--radius-field/selector: 0.25rem`, `--border: 2px`, `--depth: 0`, `--noise: 0`.
+Glass variables (in `:root`): `--glass-bg: rgba(255,255,255,0.08)`,
+`--glass-border: rgba(255,255,255,0.14)`, `--glass-blur: 15px`. Shape: `--radius-box: 1rem`,
+`--radius-field: 0.625rem`, `--border: 1px`.
+
+**Colored text on dark:** the saturated theme colors are tuned as *fills* (button/background), not
+as text on the dark/glass surface — several fail contrast as small text (e.g. `text-error` #dc2626
+is only ~3:1). For colored **text**, use the lighter Tailwind shades: `text-emerald-400`,
+`text-sky-400`, `text-red-400` (all ≥ 5:1 on glass). See Accessibility.
 
 ## Typography
 
-Font: system UI sans (`body` in `index.css`); numbers use `font-mono`. The weight scale carries the
-hierarchy — only the page title and primary buttons are heavy; everything else steps down so the
-**content** (record names, values) reads louder than its scaffolding (section headers, field
-labels). Avoid making a whole screen bold.
+Font: system UI sans (`body` in `index.css`); numbers use `font-mono`. (Recommended upgrade if you
+want to add a webfont: **Outfit** for headings + **Work Sans** for body — kept off by default to
+avoid a runtime CDN fetch in this local-only app.)
 
-The scale, loudest to quietest:
+Weight carries the hierarchy — content louder than scaffolding. Loudest → quietest:
 
-- **Page title:** `text-4xl font-black tracking-tight`.
-- **Tabs (nav):** `text-lg font-black tracking-tight`.
-- **Record / content name** (e.g. an account name — the thing the user came to read):
-  `font-semibold tracking-tight`, full-ink.
-- **Section header / eyebrow** (e.g. "New account", "Your accounts" — scaffolding, not content):
-  `text-xs font-semibold uppercase tracking-wider text-base-content/70`. Deliberately quieter than
-  the records beneath it.
-- **Field label:** `text-sm font-medium text-base-content/70` — quiet; the input value matters more.
-- **Micro-label** (stat captions, kind markers): `text-xs font-bold uppercase tracking-wide`, faint
-  via `text-base-content/70`, or colored (`text-primary` / `text-secondary`) when it encodes a value.
-- **Numbers** (amounts, last-4, rates): `font-mono`; identifiers like last-4 add `tracking-widest`.
+- **Page title:** `text-4xl font-black tracking-tight` (accent word in `text-secondary`).
+- **Tabs (nav):** `text-sm font-semibold`; active tab is a solid `bg-primary` pill.
+- **Record / content name** (e.g. account name): `font-semibold tracking-tight`, full near-white.
+- **Section header / eyebrow:** `text-xs font-semibold uppercase tracking-wider text-base-content/70`.
+- **Field label:** `text-sm font-medium text-base-content/70` — quiet; the value matters more.
+- **Micro-label / stat caption:** `text-xs font-bold uppercase tracking-wide text-base-content/70`,
+  or a lighter accent shade (`text-emerald-400` / `text-sky-400`) when it encodes a value.
+- **Numbers:** `font-mono`; identifiers like last-4 add `tracking-widest`.
 
-Money is always formatted via `money()` in `web/src/format.ts` (COP, `es-CO`); null → `—`.
+Money is formatted via `money()` in `web/src/format.ts` (COP, `es-CO`); null → `—`.
 
-## Brutalist utilities
+## Glass utilities
 
-Custom Tailwind `@utility`s in `web/src/index.css`, used sparingly on **interactive** elements —
-not on containers.
+Custom bits in `web/src/index.css`:
 
-- **`brutal-sm`** — 2px ink border + `2px 2px 0` ink shadow. The default for buttons.
-- **`brutal`** — 2px ink border + `4px 4px 0` ink shadow. Heavier; reserve for a rare emphasis
-  moment, not general layout.
-- **`press`** — add to clickable elements; on `:active` it translates `3px,3px` and drops the
-  shadow so the element appears pressed into the page. Always pair with a `brutal*` class.
+- **`glass`** — the frosted panel: `--glass-bg` fill, `backdrop-filter: blur(15px) saturate(140%)`,
+  1px `--glass-border`, soft drop shadow. Pair with `rounded-2xl` and padding.
+- **`lift`** — hover interaction for glass tiles/buttons: translates up 1px and deepens the shadow
+  on hover. Disabled under `prefers-reduced-motion`.
 
 ## Component recipes
 
 Copy these class strings; they encode the look.
 
 ```tsx
-// Tabs — boxless, underline indicator (no surrounding box)
-<nav role="tablist" className="flex gap-8 border-b-2 border-base-300">
-  <button role="tab" className={`-mb-0.5 border-b-2 pb-2 text-lg font-black tracking-tight ${
-    active ? "border-primary text-base-content" : "border-transparent text-base-content/60 hover:text-base-content/70"
+// Frosted panel (the default container)
+<div className="glass rounded-2xl p-5">…</div>
+
+// Tabs — glass pill bar; active tab is a solid primary pill
+<nav role="tablist" className="glass inline-flex gap-1 rounded-full p-1">
+  <button role="tab" className={`lift cursor-pointer rounded-full px-5 py-1.5 text-sm font-semibold ${
+    active ? "bg-primary text-primary-content" : "text-base-content/70 hover:text-base-content"
   }`}>…</button>
 </nav>
 
-// Primary button (teal). Use btn-secondary (slate) for the lower-emphasis action.
-// Buttons are the one place the hard shadow lives.
-<button className="btn btn-primary brutal-sm press font-bold">Create account</button>
+// Primary button (trust blue). btn-secondary for lower-emphasis.
+<button className="btn btn-primary lift font-bold">Create account</button>
 
-// Section header / eyebrow — quiet, above a group of records or fields
-<h2 className="text-xs font-semibold uppercase tracking-wider text-base-content/70">Your accounts</h2>
-
-// Text input — bordered field, no shadow, no placeholder (quiet label above it)
+// Input — translucent field on glass, no placeholder (quiet label above)
 <label className="form-control">
   <span className="mb-1 block text-sm font-medium text-base-content/70">Name</span>
-  <input className="input input-bordered w-full border-base-300 bg-base-200" />
+  <input className="input input-bordered w-full border-white/10 bg-white/5" />
 </label>
-// Select / file input: swap `input input-bordered` for `select select-bordered`
-// or `file-input file-input-bordered`; same border/bg.
+// select / file input: swap the daisyUI base class; keep border-white/10 bg-white/5.
 
-// Segmented toggle (binary choice) — daisyUI join; selected item is an ink fill
+// Segmented toggle — daisyUI join; selected = ink fill, else translucent
 <div className="join w-full">
-  <button className={`btn join-item flex-1 border-base-300 font-bold ${on ? "btn-neutral" : "bg-base-200"}`}>…</button>
+  <button className={`btn join-item flex-1 border-white/10 font-bold ${on ? "btn-neutral" : "bg-white/5"}`}>…</button>
 </div>
 
-// Kind / status marker — colored micro-label, NOT a badge box
-<span className={`text-xs font-bold uppercase tracking-wide ${credit ? "text-primary" : "text-secondary"}`}>credit</span>
+// Record card — frosted tile in a grid
+<li className="glass lift rounded-2xl p-4">…</li>
 
-// List of records — boxless rows separated by hairlines
-<ul className="divide-y-2 divide-base-300 border-y-2 border-base-300">
-  <li className="flex items-baseline justify-between py-3">…</li>
-</ul>
+// Kind / status marker — lighter accent text (NOT the saturated fill color)
+<span className={`text-xs font-bold uppercase tracking-wide ${credit ? "text-emerald-400" : "text-sky-400"}`}>credit</span>
 
-// Stat group (e.g. statement summary) — boxless grid between two rules
-<div className="grid grid-cols-2 gap-x-8 gap-y-5 border-y-2 border-base-300 py-5 sm:grid-cols-4">
-  <div>
+// Stat group — frosted tiles
+<div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+  <div className="glass rounded-2xl p-4">
     <div className="text-xs font-bold uppercase tracking-wide text-base-content/70">Label</div>
     <div className="mt-0.5 font-black tracking-tight">Value</div>
   </div>
 </div>
 
-// Table — no card wrapper; header gets a 2px ink rule; rows carry `tx-row`
-<div className="overflow-x-auto">
+// Table — inside a glass panel; subtle light dividers; rows carry `tx-row`
+<div className="glass overflow-x-auto rounded-2xl p-2">
   <table className="table table-sm">
-    <thead><tr className="border-b-2 border-neutral">…</tr></thead>
-    <tbody><tr className="tx-row border-base-300">…</tr></tbody>
+    <thead className="text-base-content/70"><tr className="border-b border-white/15">…</tr></thead>
+    <tbody><tr className="tx-row border-white/5">…</tr></tbody>
   </table>
 </div>
 ```
 
-Layout: the app is centered in `mx-auto max-w-5xl px-6 py-10`. Prefer CSS grid/flex with `gap-*`
-(e.g. `grid gap-6 lg:grid-cols-5`) over margins between siblings; separate stacked sections with a
-hairline (`border-base-300`) rather than a card.
+Layout: app centered in `mx-auto max-w-5xl px-6 py-10`. Prefer CSS grid/flex with `gap-*`; separate
+groups into their own glass panels rather than one giant panel.
 
 ## Conventions (enforced where possible)
 
-- **`data-testid` on every element a test needs to find.** Tests select by `getByTestId`, never by
-  visible text. This is enforced by an oxlint rule (`no-restricted-properties` in
-  `web/.oxlintrc.json`) that bans `*ByText` queries in `*.test.tsx`. Naming: `feature-role`, e.g.
-  `new-account-submit`, `account-card-name`, `upload-preview`.
-- **Repeated rows use a class** (`tx-row`), not a testid — tests select them with
-  `querySelectorAll("tr.tx-row")`.
-- **No placeholder attributes.** Use a `<label>` with a bold caption above the control.
-- **Empty states are actionable** (“Nothing here yet — create your first account.”), not blank.
+- **`data-testid` on every element a test needs.** Tests select by `getByTestId`, never by text —
+  enforced by an oxlint rule (`no-restricted-properties`) banning `*ByText` in `*.test.tsx`. Naming:
+  `feature-role` (e.g. `new-account-submit`, `account-card-name`, `upload-preview`).
+- **Repeated rows use a class** (`tx-row`), not a testid — `querySelectorAll("tr.tx-row")`.
+- **No placeholder attributes.** Use a `<label>` above the control.
+- **Empty states are actionable**, not blank.
 
 ## File & component organization
 
-Keep files small — **one component per file**, grouped by feature folder. Current layout:
+Keep files small — **one component per file**, grouped by feature folder:
 
 ```
 web/src/
   App.tsx                  # shell only: header, tab bar, view switch
-  types.ts                 # shared TS types (Account, Transaction, …)
+  types.ts                 # shared TS types
   format.ts                # money() and other pure formatters
-  accounts/
-    AccountsView.tsx        # composes the form + list
-    NewAccountForm.tsx      # owns its form state, POSTs, calls onCreated
-    AccountList.tsx         # list + empty state
-    AccountCard.tsx         # one account row
-  upload/
-    UploadView.tsx          # owns upload state + parse/import calls
-    StatementForm.tsx       # controlled selectors (account/provider/kind/file)
-    SummaryCard.tsx
-    TransactionTable.tsx
+  accounts/                # AccountsView, NewAccountForm, AccountList, AccountCard
+  upload/                  # UploadView, StatementForm, SummaryCard, TransactionTable
 ```
 
 Rules of thumb:
 
-- A file that holds a view (owns state, data fetching) composes smaller presentational components;
-  keep presentational pieces stateless and prop-driven (e.g. `StatementForm`, `AccountCard`).
-- Shared types live in `types.ts`; shared pure helpers in their own module (`format.ts`). Don't
-  re-declare types per file.
-- Derive values during render instead of syncing state in `useEffect` (oxlint's
-  react/set-state-in-effect will flag it — see `UploadView`'s `accountId`).
-- **Tests colocate** with the component: `AccountsView.test.tsx` next to `AccountsView.tsx`, etc.
-  Shared fetch mocks and fixtures live in `src/test/helpers.ts`; global test setup (jest-dom,
-  cleanup, unstub) in `src/test/setup.ts`. Render the specific component under test, not the whole
-  `App`, unless you're testing shell navigation.
+- Views own state/data-fetching and compose stateless, prop-driven presentational pieces.
+- Shared types in `types.ts`; shared pure helpers in their own module. Don't re-declare per file.
+- Derive values during render instead of syncing state in `useEffect` (oxlint flags
+  react/set-state-in-effect — see `UploadView`'s `accountId`).
+- **Tests colocate** with the component; shared mocks/fixtures in `src/test/helpers.ts`, global
+  setup in `src/test/setup.ts`. Render the component under test, not the whole `App`, unless testing
+  shell navigation.
 
 ## Accessibility
 
-Non-negotiables, verified against the `paper` palette:
+Glass is accessibility-`conditional` — the frosted background makes contrast easy to get wrong, so
+verify it. Non-negotiables, checked against the `glass` palette:
 
-- **Contrast.** Normal text ≥ 4.5:1, large/bold text and meaningful non-text (markers, the active
-  tab rule) ≥ 3:1. Our ink on paper is ~14:1; teal/slate/error accents all clear 5:1; `/70` muted
-  text clears 4.5:1. `/50` and lighter **fail** — don't use them for text. Re-check with a ratio
-  calc if you introduce a new color pairing.
-- **Visible focus.** Every control shows a focus ring. daisyUI `.btn`/`.input`/`.select` bring their
-  own; custom buttons (tabs) are covered by the global `:focus-visible` outline in `index.css`.
-  Never `outline-none` without a replacement.
-- **Reduced motion.** The `press` transform/transition is disabled under
+- **Contrast.** Normal text ≥ 4.5:1, large/bold & meaningful non-text ≥ 3:1. Near-white on the dark
+  base is ~17:1; `/70` muted ~8.7:1; `text-secondary` title 4.85:1 (large). **Colored text must use
+  the lighter shades** — `text-emerald-400` (7.5:1), `text-sky-400` (6.7:1), `text-red-400` (5.2:1)
+  on glass. Do **not** use `text-error`/`text-primary`/`text-accent` for text on dark (they're
+  ~3:1). Re-run a ratio calc for any new pairing.
+- **Visible focus.** Every control shows a focus ring: daisyUI components bring their own; custom
+  buttons (tabs) use the global `:focus-visible` outline (`--color-secondary`) in `index.css`.
+- **Reduced motion.** `lift` transform/transition is disabled under
   `@media (prefers-reduced-motion: reduce)`. Any new motion must do the same.
-- **Forms.** Each field has a visible `<label>` (no placeholder-only). Inline errors sit next to the
-  field, set `role="alert"`, carry an `id`, and are linked from the input via `aria-describedby`
-  with `aria-invalid` (see `NewAccountForm`'s last-4 field).
-- **Pointer + target.** `cursor-pointer` on every clickable element; keep clickable controls
-  comfortably tappable and `gap`-separated (no 0-gap clickable clusters). No emoji as icons.
+- **Forms.** Visible `<label>` per field (no placeholder-only). Inline errors sit by the field with
+  `role="alert"`, an `id`, and `aria-describedby` + `aria-invalid` on the input (see
+  `NewAccountForm`'s last-4 field).
+- **Pointer.** `cursor-pointer` on every clickable element; no 0-gap clickable clusters; no emoji.
 
 ## Tooling
 
-- **Format:** `oxfmt` (`npm run format`, check with `npm run format:check`). Config in
-  `.oxfmtrc.json` (printWidth 100).
-- **Lint:** `oxlint` (`npm run lint`). Config in `.oxlintrc.json`.
+- **Format:** `oxfmt` (`npm run format`, check `npm run format:check`). Config `.oxfmtrc.json`.
+- **Lint:** `oxlint` (`npm run lint`). Config `.oxlintrc.json`.
 - **Test:** Vitest + React Testing Library (`npm run test`).
 - All three run on commit via the `web-*` pre-commit hooks when `web/` files are staged.
 
 ## Checklist for a new component
 
-1. New file, one component, in the right feature folder (or a new one).
-2. Cool-paper surfaces + ink text via `base-*` / `base-content`; accents via `primary` / `secondary`
-   (no warm/cream tints).
-3. Default to whitespace + hairline rules; only box something when grouping truly needs it.
-4. Hard shadow (`brutal-sm press`) only on buttons; bold/mono typography per the rules; money via
-   `money()`.
+1. One component per file, in the right feature folder.
+2. Group content in a `glass rounded-2xl` panel over the dark gradient — no flat/white surfaces.
+3. `lift` on hover for interactive glass/buttons; primary CTA = `btn btn-primary`.
+4. Content-first typography; colored text uses the **lighter** accent shades; money via `money()`.
 5. `data-testid` on anything a test selects; `tx-row`-style class for repeated rows.
 6. No placeholders; actionable empty states.
-7. Accessibility: muted text ≥ `/70`, visible focus, `cursor-pointer`, inline form errors wired with
-   `aria-describedby` / `role="alert"`, reduced-motion respected.
+7. Accessibility: verify contrast on glass, visible focus, `cursor-pointer`, form errors wired with
+   `aria-describedby`/`role="alert"`, reduced-motion respected.
 8. `npm run lint && npm run format:check && npm run test` all green.

@@ -79,7 +79,7 @@ export function UploadView({
         <button
           data-testid="upload-create-account"
           onClick={goToAccounts}
-          className="btn btn-primary brutal-sm press font-bold"
+          className="btn btn-primary lift font-bold"
         >
           Create an account
         </button>
@@ -103,7 +103,7 @@ export function UploadView({
       <div className="flex flex-wrap items-center gap-3">
         <button
           data-testid="upload-preview"
-          className="btn btn-secondary brutal-sm press font-bold"
+          className="btn btn-secondary lift font-bold"
           onClick={() => void doParse()}
           disabled={busy}
         >
@@ -111,7 +111,7 @@ export function UploadView({
         </button>
         <button
           data-testid="upload-import"
-          className="btn btn-primary brutal-sm press font-bold"
+          className="btn btn-primary lift font-bold"
           onClick={() => void doImport()}
           disabled={busy || !preview}
         >

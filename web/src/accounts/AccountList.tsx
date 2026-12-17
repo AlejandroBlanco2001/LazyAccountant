@@ -9,11 +9,14 @@ export function AccountList({ accounts }: { accounts: Account[] }) {
         Your accounts
       </h2>
       {accounts.length === 0 ? (
-        <p data-testid="accounts-empty" className="py-6 text-base-content/70 italic">
+        <p
+          data-testid="accounts-empty"
+          className="glass rounded-2xl p-6 text-base-content/70 italic"
+        >
           Nothing here yet — create your first account.
         </p>
       ) : (
-        <ul className="divide-y-2 divide-base-300 border-y-2 border-base-300">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {accounts.map((a) => (
             <AccountCard key={a.id} account={a} />
           ))}

@@ -25,12 +25,12 @@ export function StatementForm({
   onFile,
 }: StatementFormProps) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+    <div className="glass grid grid-cols-1 gap-4 rounded-2xl p-5 sm:grid-cols-4">
       <label className="form-control">
         <span className="mb-1 block text-sm font-medium text-base-content/70">Account</span>
         <select
           data-testid="upload-account"
-          className="select select-bordered w-full border-base-300 bg-base-200"
+          className="select select-bordered w-full border-white/10 bg-white/5"
           value={accountId ?? ""}
           onChange={(e) => onAccount(Number(e.target.value))}
         >
@@ -46,7 +46,7 @@ export function StatementForm({
         <span className="mb-1 block text-sm font-medium text-base-content/70">Provider</span>
         <select
           data-testid="upload-provider"
-          className="select select-bordered w-full border-base-300 bg-base-200"
+          className="select select-bordered w-full border-white/10 bg-white/5"
           value={provider}
           onChange={(e) => onProvider(e.target.value as Provider)}
         >
@@ -62,7 +62,7 @@ export function StatementForm({
         <span className="mb-1 block text-sm font-medium text-base-content/70">Kind</span>
         <select
           data-testid="upload-kind"
-          className="select select-bordered w-full border-base-300 bg-base-200"
+          className="select select-bordered w-full border-white/10 bg-white/5"
           value={kind}
           onChange={(e) => onKind(e.target.value as Kind)}
         >
@@ -77,7 +77,7 @@ export function StatementForm({
           type="file"
           data-testid="upload-file"
           accept="application/pdf"
-          className="file-input file-input-bordered w-full border-base-300 bg-base-200"
+          className="file-input file-input-bordered w-full border-white/10 bg-white/5"
           onChange={(e) => onFile(e.target.files?.[0] ?? null)}
         />
       </label>

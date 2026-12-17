@@ -4,10 +4,10 @@ import type { Transaction } from "../types";
 /** Parsed transactions preview. Rows carry the `tx-row` class for test selection. */
 export function TransactionTable({ transactions }: { transactions: Transaction[] }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="glass overflow-x-auto rounded-2xl p-2">
       <table data-testid="transaction-table" className="table table-sm">
-        <thead className="text-base-content">
-          <tr className="border-b-2 border-neutral">
+        <thead className="text-base-content/70">
+          <tr className="border-b border-white/15">
             <th>Date</th>
             <th>Merchant</th>
             <th className="text-right">Amount</th>
@@ -20,7 +20,7 @@ export function TransactionTable({ transactions }: { transactions: Transaction[]
         </thead>
         <tbody>
           {transactions.map((t, i) => (
-            <tr key={i} className="tx-row border-base-300">
+            <tr key={i} className="tx-row border-white/5">
               <td className="whitespace-nowrap">{t.date ?? "—"}</td>
               <td>{t.merchant}</td>
               <td className="text-right font-mono">{money(t.amount)}</td>

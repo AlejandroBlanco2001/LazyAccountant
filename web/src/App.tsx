@@ -28,24 +28,24 @@ export function App() {
       <div className="mx-auto max-w-5xl px-6 py-10">
         <header className="mb-8">
           <h1 data-testid="app-title" className="text-4xl font-black tracking-tight">
-            Lazy<span className="text-primary">Accountant</span>
+            Lazy<span className="text-secondary">Accountant</span>
           </h1>
           <p className="mt-1 text-sm text-base-content/70">
             Local-only spending tracker — statements parsed on your machine, files never stored.
           </p>
         </header>
 
-        <nav role="tablist" className="mb-10 flex gap-8 border-b-2 border-base-300">
+        <nav role="tablist" className="glass mb-10 inline-flex gap-1 rounded-full p-1">
           {TABS.map((t) => (
             <button
               key={t.id}
               role="tab"
               data-testid={`tab-${t.id}`}
               onClick={() => setView(t.id)}
-              className={`-mb-0.5 cursor-pointer border-b-2 pb-2 text-lg font-black tracking-tight transition-colors ${
+              className={`lift cursor-pointer rounded-full px-5 py-1.5 text-sm font-semibold transition-colors ${
                 view === t.id
-                  ? "border-primary text-base-content"
-                  : "border-transparent text-base-content/60 hover:text-base-content/70"
+                  ? "bg-primary text-primary-content"
+                  : "text-base-content/70 hover:text-base-content"
               }`}
             >
               {t.label}
