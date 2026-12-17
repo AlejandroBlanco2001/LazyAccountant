@@ -41,6 +41,11 @@ interface ParseResult {
 
 const PROVIDERS: Provider[] = ["bancolombia", "nubank", "rappicard"];
 
+const TABS: { id: View; label: string }[] = [
+  { id: "accounts", label: "Accounts" },
+  { id: "upload", label: "Upload" },
+];
+
 export function App() {
   const [view, setView] = useState<View>("accounts");
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -55,51 +60,39 @@ export function App() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl p-6 font-sans text-slate-800">
-      <header className="mb-6">
-        <h1 className="text-2xl font-bold">LazyAccountant</h1>
-        <p className="text-sm text-slate-500">
-          Local-only spending tracker — statements parsed on your machine, files never stored.
-        </p>
-        <nav className="mt-4 flex gap-1 border-b border-slate-200">
-          <TabButton active={view === "accounts"} onClick={() => setView("accounts")}>
-            Accounts
-          </TabButton>
-          <TabButton active={view === "upload"} onClick={() => setView("upload")}>
-            Upload statement
-          </TabButton>
-        </nav>
-      </header>
+    <div className="min-h-screen bg-base-100">
+      <div className="mx-auto max-w-5xl px-6 py-10">
+        <header className="mb-8">
+          <h1 className="text-4xl font-black tracking-tight">
+            Lazy<span className="text-primary">Accountant</span>
+          </h1>
+          <p className="mt-1 text-sm text-base-content/60">
+            Local-only spending tracker — statements parsed on your machine, files never stored.
+          </p>
+        </header>
 
-      {view === "accounts" ? (
-        <AccountsView accounts={accounts} onChange={refreshAccounts} />
-      ) : (
-        <UploadView accounts={accounts} goToAccounts={() => setView("accounts")} />
-      )}
+        <div role="tablist" className="tabs tabs-box brutal mb-8 w-fit gap-1 bg-base-200 p-1">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              onClick={() => setView(t.id)}
+              className={`tab press font-bold ${
+                view === t.id ? "tab-active bg-neutral text-neutral-content" : ""
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {view === "accounts" ? (
+          <AccountsView accounts={accounts} onChange={refreshAccounts} />
+        ) : (
+          <UploadView accounts={accounts} goToAccounts={() => setView("accounts")} />
+        )}
+      </div>
     </div>
-  );
-}
-
-function TabButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${
-        active
-          ? "border-sky-600 text-sky-700"
-          : "border-transparent text-slate-500 hover:text-slate-700"
-      }`}
-    >
-      {children}
-    </button>
   );
 }
 
@@ -144,87 +137,108 @@ function AccountsView({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit();
-        }}
-        className="flex flex-col gap-3 rounded-lg border border-slate-200 p-4 sm:col-span-1"
-      >
-        <h2 className="font-semibold">New account</h2>
-
-        <label className="flex flex-col text-sm">
-          Name
-          <input
-            className="mt-1 rounded border border-slate-300 p-2"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Bancolombia debit"
-          />
-        </label>
-
-        <label className="flex flex-col text-sm">
-          Last 4 digits
-          <input
-            className="mt-1 rounded border border-slate-300 p-2"
-            value={last4}
-            onChange={(e) => setLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
-            inputMode="numeric"
-            placeholder="1234"
-          />
-          {last4 !== "" && !last4Valid && (
-            <span className="mt-1 text-xs text-rose-600">Must be exactly 4 digits.</span>
-          )}
-        </label>
-
-        <label className="flex flex-col text-sm">
-          Purpose <span className="text-slate-400">(optional)</span>
-          <input
-            className="mt-1 rounded border border-slate-300 p-2"
-            value={purpose}
-            onChange={(e) => setPurpose(e.target.value)}
-            placeholder="e.g. everyday spending"
-          />
-        </label>
-
-        <label className="flex flex-col text-sm">
-          Kind
-          <select
-            className="mt-1 rounded border border-slate-300 p-2"
-            value={kind}
-            onChange={(e) => setKind(e.target.value as Kind)}
-          >
-            <option value="credit">credit</option>
-            <option value="debit">debit</option>
-          </select>
-        </label>
-
-        <button
-          type="submit"
-          disabled={!canSubmit}
-          className="mt-1 rounded bg-emerald-600 px-4 py-2 text-white disabled:opacity-50"
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+      <div className="card brutal bg-base-200 lg:col-span-2">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+          className="card-body gap-4"
         >
-          Create account
-        </button>
-        {error && <span className="text-sm text-rose-600">Error: {error}</span>}
-      </form>
+          <h2 className="text-lg font-black tracking-tight">New account</h2>
 
-      <div className="sm:col-span-2">
-        <h2 className="mb-3 font-semibold">Your accounts</h2>
+          <label className="form-control">
+            <span className="mb-1 block text-sm font-bold">Name</span>
+            <input
+              className="input input-bordered brutal-sm w-full bg-base-100"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </label>
+
+          <label className="form-control">
+            <span className="mb-1 block text-sm font-bold">Last 4 digits</span>
+            <input
+              className="input input-bordered brutal-sm w-full bg-base-100 font-mono tracking-widest"
+              value={last4}
+              onChange={(e) => setLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
+              inputMode="numeric"
+            />
+            {last4 !== "" && !last4Valid && (
+              <span className="mt-1 text-xs font-bold text-error">Must be exactly 4 digits.</span>
+            )}
+          </label>
+
+          <label className="form-control">
+            <span className="mb-1 block text-sm font-bold">
+              Purpose <span className="font-normal text-base-content/50">— optional</span>
+            </span>
+            <input
+              className="input input-bordered brutal-sm w-full bg-base-100"
+              value={purpose}
+              onChange={(e) => setPurpose(e.target.value)}
+            />
+          </label>
+
+          <div>
+            <span className="mb-1 block text-sm font-bold">Kind</span>
+            <div className="join brutal-sm w-full">
+              {(["credit", "debit"] as Kind[]).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setKind(k)}
+                  className={`btn join-item press flex-1 font-bold ${
+                    kind === k ? "btn-neutral" : "bg-base-100"
+                  }`}
+                >
+                  {k}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={!canSubmit}
+            className="btn btn-primary brutal-sm press font-bold"
+          >
+            {busy ? "Creating…" : "Create account"}
+          </button>
+          {error && <span className="text-sm font-bold text-error">Error: {error}</span>}
+        </form>
+      </div>
+
+      <div className="lg:col-span-3">
+        <h2 className="mb-3 text-lg font-black tracking-tight">Your accounts</h2>
         {accounts.length === 0 ? (
-          <p className="text-sm text-slate-500">No accounts yet. Create one to get started.</p>
+          <div className="card brutal bg-base-200">
+            <div className="card-body items-center py-10 text-center text-base-content/60">
+              Nothing here yet — create your first account.
+            </div>
+          </div>
         ) : (
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {accounts.map((a) => (
-              <li key={a.id} className="rounded-lg border border-slate-200 p-4">
-                <div className="flex items-baseline justify-between">
-                  <span className="font-medium">{a.name}</span>
-                  <span className="font-mono text-sm text-slate-500">••{a.last4}</span>
-                </div>
-                <div className="mt-1 text-xs text-slate-500">
-                  <span className="rounded bg-slate-100 px-1.5 py-0.5">{a.kind}</span>
-                  {a.purpose && <span className="ml-2">{a.purpose}</span>}
+              <li key={a.id} className="card brutal bg-base-100">
+                <div className="card-body gap-2 p-4">
+                  <div className="flex items-baseline justify-between">
+                    <span className="font-black tracking-tight">{a.name}</span>
+                    <span className="font-mono text-sm tracking-widest text-base-content/60">
+                      ••{a.last4}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`badge brutal-sm font-bold ${
+                        a.kind === "credit" ? "badge-primary" : "badge-secondary"
+                      }`}
+                    >
+                      {a.kind}
+                    </span>
+                    {a.purpose && <span className="text-sm text-base-content/70">{a.purpose}</span>}
+                  </div>
                 </div>
               </li>
             ))}
@@ -235,13 +249,7 @@ function AccountsView({
   );
 }
 
-function UploadView({
-  accounts,
-  goToAccounts,
-}: {
-  accounts: Account[];
-  goToAccounts: () => void;
-}) {
+function UploadView({ accounts, goToAccounts }: { accounts: Account[]; goToAccounts: () => void }) {
   const [accountId, setAccountId] = useState<number | null>(null);
   const [provider, setProvider] = useState<Provider>("bancolombia");
   const [kind, setKind] = useState<Kind>("credit");
@@ -304,88 +312,91 @@ function UploadView({
 
   if (accounts.length === 0) {
     return (
-      <p className="text-sm text-slate-500">
-        You need an account first.{" "}
-        <button className="text-sky-700 underline" onClick={goToAccounts}>
-          Create one
-        </button>
-        .
-      </p>
+      <div className="card brutal bg-base-200">
+        <div className="card-body items-center gap-3 py-10 text-center">
+          <span className="text-base-content/70">You need an account before uploading.</span>
+          <button onClick={goToAccounts} className="btn btn-primary brutal-sm press font-bold">
+            Create an account
+          </button>
+        </div>
+      </div>
     );
   }
 
   return (
-    <div>
-      <div className="grid grid-cols-1 gap-4 rounded-lg border border-slate-200 p-4 sm:grid-cols-4">
-        <label className="flex flex-col text-sm">
-          Account
-          <select
-            className="mt-1 rounded border border-slate-300 p-2"
-            value={accountId ?? ""}
-            onChange={(e) => setAccountId(Number(e.target.value))}
-          >
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name} ••{a.last4} ({a.kind})
-              </option>
-            ))}
-          </select>
-        </label>
+    <div className="flex flex-col gap-6">
+      <div className="card brutal bg-base-200">
+        <div className="card-body grid grid-cols-1 gap-4 sm:grid-cols-4">
+          <label className="form-control">
+            <span className="mb-1 block text-sm font-bold">Account</span>
+            <select
+              className="select select-bordered brutal-sm w-full bg-base-100"
+              value={accountId ?? ""}
+              onChange={(e) => setAccountId(Number(e.target.value))}
+            >
+              {accounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} ••{a.last4} ({a.kind})
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <label className="flex flex-col text-sm">
-          Provider
-          <select
-            className="mt-1 rounded border border-slate-300 p-2"
-            value={provider}
-            onChange={(e) => setProvider(e.target.value as Provider)}
-          >
-            {PROVIDERS.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-        </label>
+          <label className="form-control">
+            <span className="mb-1 block text-sm font-bold">Provider</span>
+            <select
+              className="select select-bordered brutal-sm w-full bg-base-100"
+              value={provider}
+              onChange={(e) => setProvider(e.target.value as Provider)}
+            >
+              {PROVIDERS.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <label className="flex flex-col text-sm">
-          Kind
-          <select
-            className="mt-1 rounded border border-slate-300 p-2"
-            value={kind}
-            onChange={(e) => setKind(e.target.value as Kind)}
-          >
-            <option value="credit">credit</option>
-            <option value="debit">debit</option>
-          </select>
-        </label>
+          <label className="form-control">
+            <span className="mb-1 block text-sm font-bold">Kind</span>
+            <select
+              className="select select-bordered brutal-sm w-full bg-base-100"
+              value={kind}
+              onChange={(e) => setKind(e.target.value as Kind)}
+            >
+              <option value="credit">credit</option>
+              <option value="debit">debit</option>
+            </select>
+          </label>
 
-        <label className="flex flex-col text-sm">
-          Statement PDF
-          <input
-            type="file"
-            accept="application/pdf"
-            className="mt-1 text-sm"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          />
-        </label>
+          <label className="form-control">
+            <span className="mb-1 block text-sm font-bold">Statement PDF</span>
+            <input
+              type="file"
+              accept="application/pdf"
+              className="file-input file-input-bordered brutal-sm w-full bg-base-100"
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            />
+          </label>
+        </div>
       </div>
 
-      <div className="mt-4 flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <button
-          className="rounded bg-sky-600 px-4 py-2 text-white disabled:opacity-50"
+          className="btn btn-secondary brutal-sm press font-bold"
           onClick={() => void doParse()}
           disabled={busy}
         >
           Preview
         </button>
         <button
-          className="rounded bg-emerald-600 px-4 py-2 text-white disabled:opacity-50"
+          className="btn btn-primary brutal-sm press font-bold"
           onClick={() => void doImport()}
           disabled={busy || !preview}
         >
           Import
         </button>
-        <span className="text-sm text-slate-600">{status}</span>
+        {status && <span className="text-sm font-medium text-base-content/70">{status}</span>}
       </div>
 
       {preview && (
@@ -414,46 +425,51 @@ function SummaryCard({ summary }: { summary: Summary }) {
     ["Interest this period", summary.interest_total],
   ];
   return (
-    <div className="mt-6 grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-4">
-      {rows.map(([label, value]) => (
-        <div key={label}>
-          <div className="text-slate-500">{label}</div>
-          <div className="font-medium">
-            {label === "Period" || label === "Due date" ? (value ?? "—") : money(value)}
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {rows.map(([label, value]) => {
+        const text = label === "Period" || label === "Due date" ? (value ?? "—") : money(value);
+        return (
+          <div key={label} className="card brutal-sm bg-base-200">
+            <div className="card-body gap-1 p-3">
+              <div className="text-xs font-bold uppercase tracking-wide text-base-content/50">
+                {label}
+              </div>
+              <div className="font-black tracking-tight">{text}</div>
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
 
 function TransactionTable({ transactions }: { transactions: Transaction[] }) {
   return (
-    <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200">
-      <table className="w-full text-left text-sm">
-        <thead className="bg-slate-100 text-slate-600">
-          <tr>
-            <th className="p-2">Date</th>
-            <th className="p-2">Merchant</th>
-            <th className="p-2 text-right">Amount</th>
-            <th className="p-2 text-right">Inst.</th>
-            <th className="p-2 text-right">Rate %</th>
-            <th className="p-2 text-right">To pay</th>
-            <th className="p-2 text-right">Interest</th>
-            <th className="p-2 text-right">Remaining</th>
+    <div className="card brutal overflow-x-auto bg-base-100">
+      <table className="table table-sm">
+        <thead className="text-base-content">
+          <tr className="border-b-2 border-neutral">
+            <th>Date</th>
+            <th>Merchant</th>
+            <th className="text-right">Amount</th>
+            <th className="text-right">Inst.</th>
+            <th className="text-right">Rate %</th>
+            <th className="text-right">To pay</th>
+            <th className="text-right">Interest</th>
+            <th className="text-right">Remaining</th>
           </tr>
         </thead>
         <tbody>
           {transactions.map((t, i) => (
-            <tr key={i} className="border-t border-slate-100">
-              <td className="p-2 whitespace-nowrap">{t.date ?? "—"}</td>
-              <td className="p-2">{t.merchant}</td>
-              <td className="p-2 text-right">{money(t.amount)}</td>
-              <td className="p-2 text-right">{t.installments}</td>
-              <td className="p-2 text-right">{t.interest_rate}</td>
-              <td className="p-2 text-right">{money(t.amount_to_pay)}</td>
-              <td className="p-2 text-right">{money(t.interest_charged)}</td>
-              <td className="p-2 text-right">{money(t.remaining_balance)}</td>
+            <tr key={i} className="border-base-300">
+              <td className="whitespace-nowrap">{t.date ?? "—"}</td>
+              <td>{t.merchant}</td>
+              <td className="text-right font-mono">{money(t.amount)}</td>
+              <td className="text-right">{t.installments}</td>
+              <td className="text-right font-mono">{t.interest_rate}</td>
+              <td className="text-right font-mono">{money(t.amount_to_pay)}</td>
+              <td className="text-right font-mono">{money(t.interest_charged)}</td>
+              <td className="text-right font-mono">{money(t.remaining_balance)}</td>
             </tr>
           ))}
         </tbody>
