@@ -8,3 +8,12 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Bank statements (real financial data — kept local, used by parser tests)
+samples/
+
+# Local database
+*.db
+
+# Node
+node_modules/
