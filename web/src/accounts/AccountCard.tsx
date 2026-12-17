@@ -5,7 +5,7 @@ export function AccountCard({ account }: { account: Account }) {
   return (
     <li data-testid="account-card" className="flex items-baseline justify-between py-3">
       <div>
-        <span data-testid="account-card-name" className="font-black tracking-tight">
+        <span data-testid="account-card-name" className="font-semibold tracking-tight">
           {account.name}
         </span>
         {account.purpose && (

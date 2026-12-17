@@ -27,7 +27,7 @@ export function StatementForm({
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
       <label className="form-control">
-        <span className="mb-1 block text-sm font-bold">Account</span>
+        <span className="mb-1 block text-sm font-medium text-base-content/60">Account</span>
         <select
           data-testid="upload-account"
           className="select select-bordered w-full border-base-300 bg-base-200"
@@ -43,7 +43,7 @@ export function StatementForm({
       </label>
 
       <label className="form-control">
-        <span className="mb-1 block text-sm font-bold">Provider</span>
+        <span className="mb-1 block text-sm font-medium text-base-content/60">Provider</span>
         <select
           data-testid="upload-provider"
           className="select select-bordered w-full border-base-300 bg-base-200"
@@ -59,7 +59,7 @@ export function StatementForm({
       </label>
 
       <label className="form-control">
-        <span className="mb-1 block text-sm font-bold">Kind</span>
+        <span className="mb-1 block text-sm font-medium text-base-content/60">Kind</span>
         <select
           data-testid="upload-kind"
           className="select select-bordered w-full border-base-300 bg-base-200"
@@ -72,7 +72,7 @@ export function StatementForm({
       </label>
 
       <label className="form-control">
-        <span className="mb-1 block text-sm font-bold">Statement PDF</span>
+        <span className="mb-1 block text-sm font-medium text-base-content/60">Statement PDF</span>
         <input
           type="file"
           data-testid="upload-file"

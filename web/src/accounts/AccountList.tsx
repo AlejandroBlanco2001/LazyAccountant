@@ -5,7 +5,9 @@ import { AccountCard } from "./AccountCard";
 export function AccountList({ accounts }: { accounts: Account[] }) {
   return (
     <div className="lg:col-span-3">
-      <h2 className="mb-3 text-lg font-black tracking-tight">Your accounts</h2>
+      <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-base-content/50">
+        Your accounts
+      </h2>
       {accounts.length === 0 ? (
         <p data-testid="accounts-empty" className="py-6 text-base-content/50 italic">
           Nothing here yet — create your first account.

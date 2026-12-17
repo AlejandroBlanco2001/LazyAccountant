@@ -48,14 +48,26 @@ labels, `/40` for inactive controls. Shape tokens: `--radius-box: 0.375rem`,
 
 ## Typography
 
-- Font: system UI sans (`body` in `index.css`); numbers use `font-mono`.
-- **Headings / titles:** `font-black tracking-tight` (page title `text-4xl`, section headings and
-  tabs `text-lg`). Field labels: `text-sm font-bold`.
+Font: system UI sans (`body` in `index.css`); numbers use `font-mono`. The weight scale carries the
+hierarchy — only the page title and primary buttons are heavy; everything else steps down so the
+**content** (record names, values) reads louder than its scaffolding (section headers, field
+labels). Avoid making a whole screen bold.
+
+The scale, loudest to quietest:
+
+- **Page title:** `text-4xl font-black tracking-tight`.
+- **Tabs (nav):** `text-lg font-black tracking-tight`.
+- **Record / content name** (e.g. an account name — the thing the user came to read):
+  `font-semibold tracking-tight`, full-ink.
+- **Section header / eyebrow** (e.g. "New account", "Your accounts" — scaffolding, not content):
+  `text-xs font-semibold uppercase tracking-wider text-base-content/50`. Deliberately quieter than
+  the records beneath it.
+- **Field label:** `text-sm font-medium text-base-content/60` — quiet; the input value matters more.
+- **Micro-label** (stat captions, kind markers): `text-xs font-bold uppercase tracking-wide`, faint
+  via `text-base-content/50`, or colored (`text-primary` / `text-secondary`) when it encodes a value.
 - **Numbers** (amounts, last-4, rates): `font-mono`; identifiers like last-4 add `tracking-widest`.
-- **Micro-labels** (stat captions, kind markers): `text-xs font-bold uppercase tracking-wide` —
-  faint via `text-base-content/50`, or colored (`text-primary` / `text-secondary`) when they encode
-  a value.
-- Money is always formatted via `money()` in `web/src/format.ts` (COP, `es-CO`); null → `—`.
+
+Money is always formatted via `money()` in `web/src/format.ts` (COP, `es-CO`); null → `—`.
 
 ## Brutalist utilities
 
@@ -84,9 +96,12 @@ Copy these class strings; they encode the look.
 // Buttons are the one place the hard shadow lives.
 <button className="btn btn-primary brutal-sm press font-bold">Create account</button>
 
-// Text input — bordered field, no shadow, no placeholder (label above it)
+// Section header / eyebrow — quiet, above a group of records or fields
+<h2 className="text-xs font-semibold uppercase tracking-wider text-base-content/50">Your accounts</h2>
+
+// Text input — bordered field, no shadow, no placeholder (quiet label above it)
 <label className="form-control">
-  <span className="mb-1 block text-sm font-bold">Name</span>
+  <span className="mb-1 block text-sm font-medium text-base-content/60">Name</span>
   <input className="input input-bordered w-full border-base-300 bg-base-200" />
 </label>
 // Select / file input: swap `input input-bordered` for `select select-bordered`

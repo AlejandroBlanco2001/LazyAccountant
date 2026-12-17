@@ -44,10 +44,12 @@ export function NewAccountForm({ onCreated }: { onCreated: () => Promise<void> }
       }}
       className="flex flex-col gap-4 lg:col-span-2"
     >
-      <h2 className="text-lg font-black tracking-tight">New account</h2>
+      <h2 className="text-xs font-semibold uppercase tracking-wider text-base-content/50">
+        New account
+      </h2>
 
       <label className="form-control">
-        <span className="mb-1 block text-sm font-bold">Name</span>
+        <span className="mb-1 block text-sm font-medium text-base-content/60">Name</span>
         <input
           data-testid="new-account-name"
           className="input input-bordered w-full border-base-300 bg-base-200"
@@ -57,7 +59,7 @@ export function NewAccountForm({ onCreated }: { onCreated: () => Promise<void> }
       </label>
 
       <label className="form-control">
-        <span className="mb-1 block text-sm font-bold">Last 4 digits</span>
+        <span className="mb-1 block text-sm font-medium text-base-content/60">Last 4 digits</span>
         <input
           data-testid="new-account-last4"
           className="input input-bordered w-full border-base-300 bg-base-200 font-mono tracking-widest"
@@ -73,7 +75,7 @@ export function NewAccountForm({ onCreated }: { onCreated: () => Promise<void> }
       </label>
 
       <label className="form-control">
-        <span className="mb-1 block text-sm font-bold">
+        <span className="mb-1 block text-sm font-medium text-base-content/60">
           Purpose <span className="font-normal text-base-content/50">— optional</span>
         </span>
         <input
@@ -85,7 +87,7 @@ export function NewAccountForm({ onCreated }: { onCreated: () => Promise<void> }
       </label>
 
       <div>
-        <span className="mb-1 block text-sm font-bold">Kind</span>
+        <span className="mb-1 block text-sm font-medium text-base-content/60">Kind</span>
         <div className="join w-full">
           {(["credit", "debit"] as Kind[]).map((k) => (
             <button
