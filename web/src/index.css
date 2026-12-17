@@ -71,3 +71,19 @@ body {
   transform: translate(3px, 3px);
   box-shadow: 0 0 0 0 var(--ink) !important;
 }
+
+/* Visible keyboard focus on every control, including custom (non-daisyUI) buttons. */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Respect reduced-motion: drop the press transform/transition. */
+@media (prefers-reduced-motion: reduce) {
+  .press {
+    transition: none;
+  }
+  .press:active {
+    transform: none;
+  }
+}

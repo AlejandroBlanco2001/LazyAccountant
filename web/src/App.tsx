@@ -30,7 +30,7 @@ export function App() {
           <h1 data-testid="app-title" className="text-4xl font-black tracking-tight">
             Lazy<span className="text-primary">Accountant</span>
           </h1>
-          <p className="mt-1 text-sm text-base-content/60">
+          <p className="mt-1 text-sm text-base-content/70">
             Local-only spending tracker — statements parsed on your machine, files never stored.
           </p>
         </header>
@@ -42,10 +42,10 @@ export function App() {
               role="tab"
               data-testid={`tab-${t.id}`}
               onClick={() => setView(t.id)}
-              className={`-mb-0.5 border-b-2 pb-2 text-lg font-black tracking-tight transition-colors ${
+              className={`-mb-0.5 cursor-pointer border-b-2 pb-2 text-lg font-black tracking-tight transition-colors ${
                 view === t.id
                   ? "border-primary text-base-content"
-                  : "border-transparent text-base-content/40 hover:text-base-content/70"
+                  : "border-transparent text-base-content/60 hover:text-base-content/70"
               }`}
             >
               {t.label}

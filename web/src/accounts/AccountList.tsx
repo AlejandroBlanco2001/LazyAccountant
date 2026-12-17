@@ -5,11 +5,11 @@ import { AccountCard } from "./AccountCard";
 export function AccountList({ accounts }: { accounts: Account[] }) {
   return (
     <div className="lg:col-span-3">
-      <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-base-content/50">
+      <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-base-content/70">
         Your accounts
       </h2>
       {accounts.length === 0 ? (
-        <p data-testid="accounts-empty" className="py-6 text-base-content/50 italic">
+        <p data-testid="accounts-empty" className="py-6 text-base-content/70 italic">
           Nothing here yet — create your first account.
         </p>
       ) : (

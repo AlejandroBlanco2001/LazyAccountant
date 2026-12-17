@@ -42,8 +42,10 @@ carries `data-theme="paper"`). Use the daisyUI semantic classes (`bg-base-200`, 
 | `neutral`              | `#1e201d` | Ink fills — selected toggle                       |
 | `info` / `success` / `warning` / `error` | `#3f6b86` / `#3f7a52` / `#c2922f` / `#b23a44` | Status |
 
-Text hierarchy uses opacity on ink: `text-base-content/60` for secondary text, `/50` for faint
-labels, `/40` for inactive controls. Shape tokens: `--radius-box: 0.375rem`,
+Muted text uses opacity on ink, but **never below the contrast floor** (see Accessibility):
+`text-base-content/70` (≈5.6:1) is the lightest allowed for normal text; `/60` only for large bold
+text such as an inactive tab. Don't reach for lighter opacity to make something quieter — use size,
+weight, and uppercase instead. Shape tokens: `--radius-box: 0.375rem`,
 `--radius-field/selector: 0.25rem`, `--border: 2px`, `--depth: 0`, `--noise: 0`.
 
 ## Typography
@@ -60,11 +62,11 @@ The scale, loudest to quietest:
 - **Record / content name** (e.g. an account name — the thing the user came to read):
   `font-semibold tracking-tight`, full-ink.
 - **Section header / eyebrow** (e.g. "New account", "Your accounts" — scaffolding, not content):
-  `text-xs font-semibold uppercase tracking-wider text-base-content/50`. Deliberately quieter than
+  `text-xs font-semibold uppercase tracking-wider text-base-content/70`. Deliberately quieter than
   the records beneath it.
-- **Field label:** `text-sm font-medium text-base-content/60` — quiet; the input value matters more.
+- **Field label:** `text-sm font-medium text-base-content/70` — quiet; the input value matters more.
 - **Micro-label** (stat captions, kind markers): `text-xs font-bold uppercase tracking-wide`, faint
-  via `text-base-content/50`, or colored (`text-primary` / `text-secondary`) when it encodes a value.
+  via `text-base-content/70`, or colored (`text-primary` / `text-secondary`) when it encodes a value.
 - **Numbers** (amounts, last-4, rates): `font-mono`; identifiers like last-4 add `tracking-widest`.
 
 Money is always formatted via `money()` in `web/src/format.ts` (COP, `es-CO`); null → `—`.
@@ -88,7 +90,7 @@ Copy these class strings; they encode the look.
 // Tabs — boxless, underline indicator (no surrounding box)
 <nav role="tablist" className="flex gap-8 border-b-2 border-base-300">
   <button role="tab" className={`-mb-0.5 border-b-2 pb-2 text-lg font-black tracking-tight ${
-    active ? "border-primary text-base-content" : "border-transparent text-base-content/40 hover:text-base-content/70"
+    active ? "border-primary text-base-content" : "border-transparent text-base-content/60 hover:text-base-content/70"
   }`}>…</button>
 </nav>
 
@@ -97,11 +99,11 @@ Copy these class strings; they encode the look.
 <button className="btn btn-primary brutal-sm press font-bold">Create account</button>
 
 // Section header / eyebrow — quiet, above a group of records or fields
-<h2 className="text-xs font-semibold uppercase tracking-wider text-base-content/50">Your accounts</h2>
+<h2 className="text-xs font-semibold uppercase tracking-wider text-base-content/70">Your accounts</h2>
 
 // Text input — bordered field, no shadow, no placeholder (quiet label above it)
 <label className="form-control">
-  <span className="mb-1 block text-sm font-medium text-base-content/60">Name</span>
+  <span className="mb-1 block text-sm font-medium text-base-content/70">Name</span>
   <input className="input input-bordered w-full border-base-300 bg-base-200" />
 </label>
 // Select / file input: swap `input input-bordered` for `select select-bordered`
@@ -123,7 +125,7 @@ Copy these class strings; they encode the look.
 // Stat group (e.g. statement summary) — boxless grid between two rules
 <div className="grid grid-cols-2 gap-x-8 gap-y-5 border-y-2 border-base-300 py-5 sm:grid-cols-4">
   <div>
-    <div className="text-xs font-bold uppercase tracking-wide text-base-content/50">Label</div>
+    <div className="text-xs font-bold uppercase tracking-wide text-base-content/70">Label</div>
     <div className="mt-0.5 font-black tracking-tight">Value</div>
   </div>
 </div>
@@ -186,6 +188,25 @@ Rules of thumb:
   cleanup, unstub) in `src/test/setup.ts`. Render the specific component under test, not the whole
   `App`, unless you're testing shell navigation.
 
+## Accessibility
+
+Non-negotiables, verified against the `paper` palette:
+
+- **Contrast.** Normal text ≥ 4.5:1, large/bold text and meaningful non-text (markers, the active
+  tab rule) ≥ 3:1. Our ink on paper is ~14:1; teal/slate/error accents all clear 5:1; `/70` muted
+  text clears 4.5:1. `/50` and lighter **fail** — don't use them for text. Re-check with a ratio
+  calc if you introduce a new color pairing.
+- **Visible focus.** Every control shows a focus ring. daisyUI `.btn`/`.input`/`.select` bring their
+  own; custom buttons (tabs) are covered by the global `:focus-visible` outline in `index.css`.
+  Never `outline-none` without a replacement.
+- **Reduced motion.** The `press` transform/transition is disabled under
+  `@media (prefers-reduced-motion: reduce)`. Any new motion must do the same.
+- **Forms.** Each field has a visible `<label>` (no placeholder-only). Inline errors sit next to the
+  field, set `role="alert"`, carry an `id`, and are linked from the input via `aria-describedby`
+  with `aria-invalid` (see `NewAccountForm`'s last-4 field).
+- **Pointer + target.** `cursor-pointer` on every clickable element; keep clickable controls
+  comfortably tappable and `gap`-separated (no 0-gap clickable clusters). No emoji as icons.
+
 ## Tooling
 
 - **Format:** `oxfmt` (`npm run format`, check with `npm run format:check`). Config in
@@ -204,4 +225,6 @@ Rules of thumb:
    `money()`.
 5. `data-testid` on anything a test selects; `tx-row`-style class for repeated rows.
 6. No placeholders; actionable empty states.
-7. `npm run lint && npm run format:check && npm run test` all green.
+7. Accessibility: muted text ≥ `/70`, visible focus, `cursor-pointer`, inline form errors wired with
+   `aria-describedby` / `role="alert"`, reduced-motion respected.
+8. `npm run lint && npm run format:check && npm run test` all green.

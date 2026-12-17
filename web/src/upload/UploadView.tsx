@@ -75,7 +75,7 @@ export function UploadView({
   if (accounts.length === 0) {
     return (
       <div data-testid="upload-needs-account" className="flex flex-col items-start gap-3 py-6">
-        <span className="text-base-content/60">You need an account before uploading.</span>
+        <span className="text-base-content/70">You need an account before uploading.</span>
         <button
           data-testid="upload-create-account"
           onClick={goToAccounts}

@@ -9,7 +9,7 @@ export function AccountCard({ account }: { account: Account }) {
           {account.name}
         </span>
         {account.purpose && (
-          <span data-testid="account-card-purpose" className="ml-2 text-sm text-base-content/50">
+          <span data-testid="account-card-purpose" className="ml-2 text-sm text-base-content/70">
             {account.purpose}
           </span>
         )}
@@ -25,7 +25,7 @@ export function AccountCard({ account }: { account: Account }) {
         </span>
         <span
           data-testid="account-card-last4"
-          className="font-mono text-sm tracking-widest text-base-content/60"
+          className="font-mono text-sm tracking-widest text-base-content/70"
         >
           ••{account.last4}
         </span>

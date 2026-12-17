@@ -11,6 +11,7 @@ export function NewAccountForm({ onCreated }: { onCreated: () => Promise<void> }
   const [busy, setBusy] = useState(false);
 
   const last4Valid = /^\d{4}$/.test(last4);
+  const last4Error = last4 !== "" && !last4Valid;
   const canSubmit = name.trim() !== "" && last4Valid && !busy;
 
   async function submit() {
@@ -44,12 +45,12 @@ export function NewAccountForm({ onCreated }: { onCreated: () => Promise<void> }
       }}
       className="flex flex-col gap-4 lg:col-span-2"
     >
-      <h2 className="text-xs font-semibold uppercase tracking-wider text-base-content/50">
+      <h2 className="text-xs font-semibold uppercase tracking-wider text-base-content/70">
         New account
       </h2>
 
       <label className="form-control">
-        <span className="mb-1 block text-sm font-medium text-base-content/60">Name</span>
+        <span className="mb-1 block text-sm font-medium text-base-content/70">Name</span>
         <input
           data-testid="new-account-name"
           className="input input-bordered w-full border-base-300 bg-base-200"
@@ -59,24 +60,31 @@ export function NewAccountForm({ onCreated }: { onCreated: () => Promise<void> }
       </label>
 
       <label className="form-control">
-        <span className="mb-1 block text-sm font-medium text-base-content/60">Last 4 digits</span>
+        <span className="mb-1 block text-sm font-medium text-base-content/70">Last 4 digits</span>
         <input
           data-testid="new-account-last4"
           className="input input-bordered w-full border-base-300 bg-base-200 font-mono tracking-widest"
           value={last4}
           onChange={(e) => setLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
           inputMode="numeric"
+          aria-invalid={last4Error}
+          aria-describedby={last4Error ? "new-account-last4-error" : undefined}
         />
-        {last4 !== "" && !last4Valid && (
-          <span data-testid="new-account-last4-error" className="mt-1 text-xs font-bold text-error">
+        {last4Error && (
+          <span
+            id="new-account-last4-error"
+            data-testid="new-account-last4-error"
+            role="alert"
+            className="mt-1 text-xs font-bold text-error"
+          >
             Must be exactly 4 digits.
           </span>
         )}
       </label>
 
       <label className="form-control">
-        <span className="mb-1 block text-sm font-medium text-base-content/60">
-          Purpose <span className="font-normal text-base-content/50">— optional</span>
+        <span className="mb-1 block text-sm font-medium text-base-content/70">
+          Purpose <span className="font-normal text-base-content/70">— optional</span>
         </span>
         <input
           data-testid="new-account-purpose"
@@ -87,7 +95,7 @@ export function NewAccountForm({ onCreated }: { onCreated: () => Promise<void> }
       </label>
 
       <div>
-        <span className="mb-1 block text-sm font-medium text-base-content/60">Kind</span>
+        <span className="mb-1 block text-sm font-medium text-base-content/70">Kind</span>
         <div className="join w-full">
           {(["credit", "debit"] as Kind[]).map((k) => (
             <button
@@ -114,7 +122,7 @@ export function NewAccountForm({ onCreated }: { onCreated: () => Promise<void> }
         {busy ? "Creating…" : "Create account"}
       </button>
       {error && (
-        <span data-testid="new-account-error" className="text-sm font-bold text-error">
+        <span data-testid="new-account-error" role="alert" className="text-sm font-bold text-error">
           Error: {error}
         </span>
       )}

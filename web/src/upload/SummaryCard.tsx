@@ -21,7 +21,7 @@ export function SummaryCard({ summary }: { summary: Summary }) {
         const text = label === "Period" || label === "Due date" ? (value ?? "—") : money(value);
         return (
           <div key={label} className="summary-stat">
-            <div className="text-xs font-bold uppercase tracking-wide text-base-content/50">
+            <div className="text-xs font-bold uppercase tracking-wide text-base-content/70">
               {label}
             </div>
             <div className="mt-0.5 font-black tracking-tight">{text}</div>
