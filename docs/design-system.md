@@ -147,6 +147,10 @@ Rules of thumb:
   re-declare types per file.
 - Derive values during render instead of syncing state in `useEffect` (oxlint's
   react/set-state-in-effect will flag it — see `UploadView`'s `accountId`).
+- **Tests colocate** with the component: `AccountsView.test.tsx` next to `AccountsView.tsx`, etc.
+  Shared fetch mocks and fixtures live in `src/test/helpers.ts`; global test setup (jest-dom,
+  cleanup, unstub) in `src/test/setup.ts`. Render the specific component under test, not the whole
+  `App`, unless you're testing shell navigation.
 
 ## Tooling
 
