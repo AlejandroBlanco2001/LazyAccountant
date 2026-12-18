@@ -4,9 +4,11 @@ from datetime import date
 from decimal import Decimal
 
 from lazyaccountant.analytics import (
+    build_account_purchases,
     build_dashboard,
     build_trends,
     monthly_spend,
+    purchase_timelines,
     statement_periods,
 )
 from lazyaccountant.models import Account, AccountKind, StatementSummary, Transaction
@@ -17,7 +19,13 @@ def _credit(**kw: object) -> Account:
 
 
 def _tx(
-    account_id: int, d: date | None, amount: str, period: str = "2025-11", **kw: str
+    account_id: int,
+    d: date | None,
+    amount: str,
+    period: str = "2025-11",
+    merchant: str = "shop",
+    installments: int = 1,
+    **kw: str,
 ) -> Transaction:
     """Build a transaction, coercing money kwargs to Decimal as the DB layer would.
 
@@ -28,9 +36,10 @@ def _tx(
     return Transaction(
         account_id=account_id,
         date=d,
-        merchant="shop",
+        merchant=merchant,
         amount=Decimal(amount),
         statement_period=period,
+        installments=installments,
         **money,  # type: ignore[arg-type]
     )
 
@@ -136,6 +145,57 @@ def test_monthly_spend_buckets_by_cycle_new_vs_billed() -> None:
     assert [r.month for r in rows] == ["2025-09", "2025-11"]
     assert rows[1].purchased == Decimal("300000")
     assert rows[1].installment == Decimal("140000")
+
+
+def test_purchase_timelines_track_plan_change_and_exclude_one_offs() -> None:
+    txs = [
+        _tx(
+            1,
+            date(2026, 6, 1),
+            "1200000",
+            period="2026-11",
+            merchant="Nike",
+            installments=24,
+            remaining_balance="900000",
+        ),
+        _tx(
+            1,
+            date(2026, 6, 1),
+            "1200000",
+            period="2026-12",
+            merchant="Nike",
+            installments=18,
+            remaining_balance="780000",
+        ),
+        _tx(1, date(2026, 12, 2), "5000", period="2026-12", merchant="Cafe", installments=1),
+    ]
+    timelines = purchase_timelines(txs)
+    assert len(timelines) == 1  # the one-off Cafe purchase is not tracked
+    nike = timelines[0]
+    assert nike.merchant == "Nike"
+    assert [c.statement_period for c in nike.cycles] == ["2026-11", "2026-12"]
+    assert nike.installments_current == 18
+    assert nike.plan_changed is True
+
+
+def test_build_account_purchases_omits_accounts_without_financed_purchases() -> None:
+    credit = _credit()
+    debit = Account(id=2, name="Debit", last4="0000", kind=AccountKind.DEBIT)
+    txs = [
+        _tx(
+            1,
+            date(2026, 6, 1),
+            "1200000",
+            period="2026-11",
+            merchant="Nike",
+            installments=24,
+            remaining_balance="900000",
+        ),
+        _tx(2, date(2026, 11, 1), "5000", period="2026-11", merchant="Cafe", installments=1),
+    ]
+    result = build_account_purchases([credit, debit], txs)
+    assert [a.account_id for a in result] == [1]
+    assert result[0].purchases[0].merchant == "Nike"
 
 
 def test_account_trend_sorted_with_utilization_and_debit_excluded() -> None:

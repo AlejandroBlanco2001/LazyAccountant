@@ -21,6 +21,23 @@ export function monthLabel(ym: string): string {
   return d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
 }
 
+function parseISO(d: string): Date {
+  const [year, month, day] = d.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+/** A statement's billing window, e.g. "Nov 3 – Dec 2, 2026". Falls back to the month if dates are missing. */
+export function periodRange(ym: string, start: string | null, end: string | null): string {
+  if (start === null || end === null) return monthLabel(ym);
+  const s = parseISO(start);
+  const e = parseISO(end);
+  const day = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  if (s.getFullYear() === e.getFullYear()) {
+    return `${day(s)} – ${day(e)}, ${e.getFullYear()}`;
+  }
+  return `${day(s)}, ${s.getFullYear()} – ${day(e)}, ${e.getFullYear()}`;
+}
+
 /** Format a 0..1 fraction as a whole-number percentage, or an em dash when null. */
 export function percent(frac: number | null): string {
   if (frac === null) return "—";

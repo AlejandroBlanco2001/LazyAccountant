@@ -1,4 +1,4 @@
-import { money, percent } from "../format";
+import { money, percent, periodRange } from "../format";
 import type { AccountInsights } from "../types";
 
 /** One stat inside a card. */
@@ -35,6 +35,11 @@ export function InsightCard({ card }: { card: AccountInsights }) {
           ••{card.last4}
         </span>
       </div>
+      {card.period_end && (
+        <div className="mt-0.5 text-xs text-base-content/50">
+          {periodRange(card.period_end.slice(0, 7), card.period_start, card.period_end)}
+        </div>
+      )}
 
       <div className="mt-4 grid grid-cols-2 gap-4">
         <Stat

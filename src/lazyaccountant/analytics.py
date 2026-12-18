@@ -7,16 +7,21 @@ so they're trivially unit-testable. The DB query + endpoint live in ``main.py``.
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
+from datetime import date
 from decimal import Decimal
 
 from lazyaccountant.models import (
     Account,
     AccountInsights,
     AccountKind,
+    AccountPurchases,
     AccountTrend,
     Dashboard,
     DashboardTotals,
     MonthlySpend,
+    PeriodOption,
+    PurchaseCycle,
+    PurchaseTimeline,
     StatementSummary,
     Transaction,
     TrendPoint,
@@ -38,6 +43,26 @@ def statement_periods(
     periods = {s.statement_period for s in summaries if s.statement_period}
     periods |= {tx.statement_period for tx in transactions if tx.statement_period}
     return sorted(periods, reverse=True)
+
+
+def period_options(
+    summaries: Iterable[StatementSummary], transactions: Iterable[Transaction]
+) -> list[PeriodOption]:
+    """Each available cycle with its billing window (for labeling the picker as a date range)."""
+    summaries = list(summaries)
+    transactions = list(transactions)
+    ranges: dict[str, tuple[date | None, date | None]] = {}
+    for s in summaries:
+        if s.statement_period and (
+            s.statement_period not in ranges or ranges[s.statement_period][0] is None
+        ):
+            ranges[s.statement_period] = (s.period_start, s.period_end)
+    return [
+        PeriodOption(
+            period=p, start=ranges.get(p, (None, None))[0], end=ranges.get(p, (None, None))[1]
+        )
+        for p in statement_periods(summaries, transactions)
+    ]
 
 
 def _summary_for(
@@ -106,6 +131,8 @@ def account_insights(
         name=account.name,
         last4=account.last4,
         kind=account.kind,
+        period_start=summary.period_start if summary else None,
+        period_end=summary.period_end if summary else None,
         month_purchased=sum((tx.amount for tx in purchases), Decimal(0)),
         month_installment=sum((tx.amount_to_pay for tx in billed), Decimal(0)),
         month_count=len(purchases),
@@ -133,7 +160,8 @@ def build_dashboard(
     When ``month`` is None (or unknown) the newest statement cycle is used, so the default view
     reflects the most recent statement without the caller guessing a value.
     """
-    periods = statement_periods(summaries, transactions)
+    options = period_options(summaries, transactions)
+    periods = [o.period for o in options]
     selected = month if month in periods else (periods[0] if periods else None)
 
     by_account: dict[int, list[Transaction]] = {}
@@ -153,7 +181,7 @@ def build_dashboard(
     )
     return Dashboard(
         month=selected,
-        months_available=periods,
+        months_available=options,
         totals=totals,
         accounts=insights,
     )
@@ -233,3 +261,59 @@ def build_trends(
         and _has_trajectory(trend := account_trend(acc, summaries_by_account.get(acc.id or 0, [])))
     ]
     return Trends(accounts=trends, monthly_spend=monthly_spend(transactions, summaries))
+
+
+def purchase_timelines(transactions: Iterable[Transaction]) -> list[PurchaseTimeline]:
+    """One financed purchase per stable identity, tracked across the cycles that billed it.
+
+    Only installment purchases (any cycle with ``installments > 1``) are returned; one-off
+    purchases have no plan to track. Newest activity first.
+    """
+    groups: dict[tuple[date | None, str, Decimal], list[Transaction]] = {}
+    for tx in transactions:
+        groups.setdefault((tx.date, tx.merchant, tx.amount), []).append(tx)
+
+    timelines: list[PurchaseTimeline] = []
+    for (purchase_date, merchant, amount), rows in groups.items():
+        rows = sorted(rows, key=lambda r: r.statement_period)
+        if max((r.installments for r in rows), default=1) <= 1:
+            continue
+        cycles = [
+            PurchaseCycle(
+                statement_period=r.statement_period,
+                installments=r.installments,
+                amount_to_pay=r.amount_to_pay,
+                interest_charged=r.interest_charged,
+                remaining_balance=r.remaining_balance,
+            )
+            for r in rows
+        ]
+        timelines.append(
+            PurchaseTimeline(
+                date=purchase_date,
+                merchant=merchant,
+                amount=amount,
+                installments_current=rows[-1].installments,
+                plan_changed=len({r.installments for r in rows}) > 1,
+                cycles=cycles,
+            )
+        )
+    timelines.sort(key=lambda t: (t.cycles[-1].statement_period, t.amount), reverse=True)
+    return timelines
+
+
+def build_account_purchases(
+    accounts: Sequence[Account], transactions: Sequence[Transaction]
+) -> list[AccountPurchases]:
+    """Group installment-purchase timelines per account, omitting accounts with none."""
+    by_account: dict[int, list[Transaction]] = {}
+    for tx in transactions:
+        by_account.setdefault(tx.account_id, []).append(tx)
+    result: list[AccountPurchases] = []
+    for acc in accounts:
+        timelines = purchase_timelines(by_account.get(acc.id or 0, []))
+        if timelines:
+            result.append(
+                AccountPurchases(account_id=acc.id or 0, name=acc.name, purchases=timelines)
+            )
+    return result

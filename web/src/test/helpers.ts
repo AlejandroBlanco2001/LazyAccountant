@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import type { Account, Dashboard, Trends } from "../types";
+import type { Account, AccountPurchases, Dashboard, Trends } from "../types";
 
 /** A minimal Response stand-in for mocking fetch. */
 export function jsonResponse(data: unknown, ok = true): Response {
@@ -47,6 +47,39 @@ export const emptyDashboard: Dashboard = {
 /** Trend series with no data, for the empty state. */
 export const emptyTrends: Trends = { accounts: [], monthly_spend: [] };
 
+/** One financed purchase whose plan changed across two cycles, for timeline tests. */
+export const samplePurchases: AccountPurchases[] = [
+  {
+    account_id: 1,
+    name: "Nu Credit",
+    purchases: [
+      {
+        date: "2026-06-01",
+        merchant: "Nike",
+        amount: "1200000",
+        installments_current: 18,
+        plan_changed: true,
+        cycles: [
+          {
+            statement_period: "2026-11",
+            installments: 24,
+            amount_to_pay: "50000",
+            interest_charged: "3000",
+            remaining_balance: "900000",
+          },
+          {
+            statement_period: "2026-12",
+            installments: 18,
+            amount_to_pay: "60000",
+            interest_charged: "2500",
+            remaining_balance: "780000",
+          },
+        ],
+      },
+    ],
+  },
+];
+
 /** Trend series with one credit card across two periods, for chart rendering tests. */
 export const sampleTrends: Trends = {
   accounts: [
@@ -69,7 +102,10 @@ export const sampleTrends: Trends = {
 /** A dashboard payload for November with one credit card, for rendering tests. */
 export const sampleDashboard: Dashboard = {
   month: "2025-11",
-  months_available: ["2025-11", "2025-10"],
+  months_available: [
+    { period: "2025-11", start: "2025-10-04", end: "2025-11-03" },
+    { period: "2025-10", start: "2025-09-04", end: "2025-10-03" },
+  ],
   totals: {
     month_purchased: "300000",
     month_installment: "50000",
@@ -83,6 +119,8 @@ export const sampleDashboard: Dashboard = {
       name: "Nu Credit",
       last4: "1234",
       kind: "credit",
+      period_start: "2025-10-04",
+      period_end: "2025-11-03",
       month_purchased: "300000",
       month_installment: "50000",
       month_count: 2,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { money, monthLabel } from "../format";
+import { money, periodRange } from "../format";
 import type { Dashboard, Trends } from "../types";
+import { FinancedPurchases } from "./FinancedPurchases";
 import { InsightCard } from "./InsightCard";
 import { TrendCharts } from "./TrendCharts";
 
@@ -54,7 +55,7 @@ export function DashboardView() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2">
           <label htmlFor="month" className="text-sm text-base-content/70">
-            Month
+            Statement
           </label>
           <select
             id="month"
@@ -63,9 +64,9 @@ export function DashboardView() {
             onChange={(e) => setMonth(e.target.value)}
             className="glass rounded-full px-4 py-1.5 text-sm font-semibold"
           >
-            {data.months_available.map((m) => (
-              <option key={m} value={m}>
-                {monthLabel(m)}
+            {data.months_available.map((o) => (
+              <option key={o.period} value={o.period}>
+                {periodRange(o.period, o.start, o.end)}
               </option>
             ))}
           </select>
@@ -86,6 +87,8 @@ export function DashboardView() {
       </ul>
 
       {trends && <TrendCharts trends={trends} />}
+
+      <FinancedPurchases />
     </div>
   );
 }

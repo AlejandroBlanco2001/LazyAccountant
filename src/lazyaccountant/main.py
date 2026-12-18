@@ -10,12 +10,13 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from sqlmodel import Session, select
 
-from lazyaccountant.analytics import build_dashboard, build_trends
+from lazyaccountant.analytics import build_account_purchases, build_dashboard, build_trends
 from lazyaccountant.db import create_db_and_tables, get_session
 from lazyaccountant.models import (
     Account,
     AccountCreate,
     AccountKind,
+    AccountPurchases,
     Category,
     CategoryCreate,
     Dashboard,
@@ -152,29 +153,103 @@ async def import_statement(
     account_id: Annotated[int, Form()],
     file: Annotated[UploadFile, File()],
 ) -> ImportResult:
-    """Parse a statement and persist its transactions + a summary snapshot."""
+    """Parse a statement and persist its transactions + summary, upserting by statement cycle."""
     _require_account(session, account_id)
     stmt = await _parse_upload(file, provider, kind)
+    return persist_statement(session, stmt, account_id)
 
-    prior = session.exec(select(Transaction).where(Transaction.account_id == account_id)).all()
-    existing = {(t.date, t.amount, t.merchant, t.raw_description) for t in prior}
 
+_SUMMARY_FIELDS = (
+    "period_start",
+    "period_end",
+    "due_date",
+    "total_debt",
+    "credit_used",
+    "credit_available",
+    "min_payment",
+    "total_payment",
+    "amount_paid",
+    "interest_total",
+)
+
+
+def persist_statement(session: Session, stmt: ParsedStatement, account_id: int) -> ImportResult:
+    """Upsert a parsed statement's rows and summary, keyed by statement cycle.
+
+    Re-uploading a cycle updates its rows and snapshot in place (so corrections and installment
+    re-plans overwrite rather than duplicate); a new cycle appends fresh rows. A purchase's identity
+    within a cycle is ``(date, merchant, amount)`` — the mutable plan fields are deliberately not
+    part of the key — with an occurrence index for genuinely identical same-cycle purchases.
+    """
+    period = stmt.statement_period
+    prior = session.exec(
+        select(Transaction).where(
+            Transaction.account_id == account_id, Transaction.statement_period == period
+        )
+    ).all()
+    by_identity: dict[tuple[object, str, object], list[Transaction]] = {}
+    for row in sorted(prior, key=lambda r: r.id or 0):
+        by_identity.setdefault((row.date, row.merchant, row.amount), []).append(row)
+
+    seen: dict[tuple[object, str, object], int] = {}
     imported = 0
-    skipped = 0
+    updated = 0
     for parsed in stmt.transactions:
-        key = (parsed.date, parsed.amount, parsed.merchant, parsed.raw_description)
-        if key in existing:
-            skipped += 1
-            continue
-        existing.add(key)
-        session.add(_to_transaction(parsed, account_id, stmt.statement_period))
-        imported += 1
+        identity = (parsed.date, parsed.merchant, parsed.amount)
+        index = seen.get(identity, 0)
+        seen[identity] = index + 1
+        existing_rows = by_identity.get(identity, [])
+        if index < len(existing_rows):
+            _update_transaction(existing_rows[index], parsed)
+            session.add(existing_rows[index])
+            updated += 1
+        else:
+            session.add(_to_transaction(parsed, account_id, period))
+            imported += 1
 
-    summary = _build_summary(stmt, account_id)
-    session.add(summary)
+    summary = _upsert_summary(session, stmt, account_id)
     session.commit()
     session.refresh(summary)
-    return ImportResult(imported=imported, skipped_duplicates=skipped, summary=summary)
+    return ImportResult(imported=imported, updated=updated, summary=summary)
+
+
+def _update_transaction(row: Transaction, parsed: ParsedTransaction) -> None:
+    """Refresh the mutable per-statement fields on an existing row, preserving its category."""
+    row.installments = parsed.installments
+    row.interest_rate = parsed.interest_rate
+    row.amount_to_pay = parsed.amount_to_pay
+    row.interest_charged = parsed.interest_charged
+    row.remaining_balance = parsed.remaining_balance
+    row.raw_description = parsed.raw_description
+
+
+def _upsert_summary(session: Session, stmt: ParsedStatement, account_id: int) -> StatementSummary:
+    """Replace the snapshot for this account+cycle, deleting any redundant duplicates."""
+    rows = session.exec(
+        select(StatementSummary).where(
+            StatementSummary.account_id == account_id,
+            StatementSummary.statement_period == stmt.statement_period,
+        )
+    ).all()
+    built = _build_summary(stmt, account_id)
+    if not rows:
+        session.add(built)
+        return built
+    keep, *extra = rows
+    for duplicate in extra:
+        session.delete(duplicate)
+    for field in _SUMMARY_FIELDS:
+        setattr(keep, field, getattr(built, field))
+    session.add(keep)
+    return keep
+
+
+@app.get("/api/purchases", response_model=list[AccountPurchases])
+def purchases(session: SessionDep) -> Sequence[AccountPurchases]:
+    """Per-account installment purchases, each tracked across the cycles that billed it."""
+    accounts = session.exec(select(Account)).all()
+    transactions = session.exec(select(Transaction)).all()
+    return build_account_purchases(accounts, transactions)
 
 
 def _build_summary(stmt: ParsedStatement, account_id: int) -> StatementSummary:

@@ -104,10 +104,10 @@ class CategoryCreate(SQLModel):
 
 
 class ImportResult(SQLModel):
-    """Response from importing a statement: counts plus the stored summary snapshot."""
+    """Response from importing a statement: upsert counts plus the stored summary snapshot."""
 
     imported: int
-    skipped_duplicates: int
+    updated: int
     summary: StatementSummary | None = None
 
 
@@ -125,6 +125,8 @@ class AccountInsights(SQLModel):
     name: str
     last4: str
     kind: AccountKind
+    period_start: date | None = None
+    period_end: date | None = None
     month_purchased: Decimal
     month_installment: Decimal
     month_count: int
@@ -150,15 +152,24 @@ class DashboardTotals(SQLModel):
     current_debt: Decimal = Decimal(0)
 
 
+class PeriodOption(SQLModel):
+    """One selectable statement cycle, with its billing window for labeling the picker."""
+
+    period: str
+    start: date | None = None
+    end: date | None = None
+
+
 class Dashboard(SQLModel):
-    """Dashboard payload: per-card insights for the selected month, plus totals.
+    """Dashboard payload: per-card insights for the selected cycle, plus totals.
 
     Shaped as one semantic response so both the UI and an LLM agent can consume it directly
-    without summing rows themselves. ``months_available`` drives the month picker.
+    without summing rows themselves. ``months_available`` drives the month picker; each option
+    carries its billing window so the UI can label it as a date range rather than a single month.
     """
 
     month: str | None = None
-    months_available: list[str] = Field(default_factory=list)
+    months_available: list[PeriodOption] = Field(default_factory=list)
     totals: DashboardTotals = Field(default_factory=DashboardTotals)
     accounts: list[AccountInsights] = Field(default_factory=list)
 
@@ -198,3 +209,37 @@ class Trends(SQLModel):
 
     accounts: list[AccountTrend] = Field(default_factory=list)
     monthly_spend: list[MonthlySpend] = Field(default_factory=list)
+
+
+class PurchaseCycle(SQLModel):
+    """One statement's view of an installment purchase."""
+
+    statement_period: str
+    installments: int
+    amount_to_pay: Decimal
+    interest_charged: Decimal
+    remaining_balance: Decimal
+
+
+class PurchaseTimeline(SQLModel):
+    """One financed purchase tracked across the statements that billed it, oldest cycle first.
+
+    ``plan_changed`` is True when the installment count differs between cycles (the plan was
+    re-financed or deferred). Purchases are linked across cycles by their stable identity
+    ``(date, merchant, amount)``.
+    """
+
+    date: date | None = None
+    merchant: str
+    amount: Decimal
+    installments_current: int
+    plan_changed: bool
+    cycles: list[PurchaseCycle] = Field(default_factory=list)
+
+
+class AccountPurchases(SQLModel):
+    """One account's financed purchases and their per-cycle timelines."""
+
+    account_id: int
+    name: str
+    purchases: list[PurchaseTimeline] = Field(default_factory=list)

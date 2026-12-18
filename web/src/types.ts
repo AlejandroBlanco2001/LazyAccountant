@@ -41,6 +41,8 @@ export interface AccountInsights {
   name: string;
   last4: string;
   kind: Kind;
+  period_start: string | null;
+  period_end: string | null;
   month_purchased: string;
   month_installment: string;
   month_count: number;
@@ -64,9 +66,15 @@ export interface DashboardTotals {
   current_debt: string;
 }
 
+export interface PeriodOption {
+  period: string;
+  start: string | null;
+  end: string | null;
+}
+
 export interface Dashboard {
   month: string | null;
-  months_available: string[];
+  months_available: PeriodOption[];
   totals: DashboardTotals;
   accounts: AccountInsights[];
 }
@@ -94,4 +102,27 @@ export interface MonthlySpend {
 export interface Trends {
   accounts: AccountTrend[];
   monthly_spend: MonthlySpend[];
+}
+
+export interface PurchaseCycle {
+  statement_period: string;
+  installments: number;
+  amount_to_pay: string;
+  interest_charged: string;
+  remaining_balance: string;
+}
+
+export interface PurchaseTimeline {
+  date: string | null;
+  merchant: string;
+  amount: string;
+  installments_current: number;
+  plan_changed: boolean;
+  cycles: PurchaseCycle[];
+}
+
+export interface AccountPurchases {
+  account_id: number;
+  name: string;
+  purchases: PurchaseTimeline[];
 }

@@ -67,7 +67,7 @@ export function UploadView({
       const res = await fetch("/api/statements/import", { method: "POST", body: form });
       if (!res.ok) throw new Error((await res.json()).detail ?? res.statusText);
       const data = await res.json();
-      setStatus(`Imported ${data.imported}, skipped ${data.skipped_duplicates} duplicates.`);
+      setStatus(`Imported ${data.imported} new, updated ${data.updated}.`);
     } catch (e) {
       setStatus(`Error: ${(e as Error).message}`);
     } finally {
