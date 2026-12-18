@@ -129,3 +129,16 @@ export interface AccountPurchases {
   name: string;
   purchases: PurchaseTimeline[];
 }
+
+export interface Overview {
+  accounts: number;
+  total_debt: string;
+  committed_debt: string;
+  interest_paid_all_time: string;
+  credit_used: string;
+  credit_available: string;
+  utilization: number | null;
+  open_plans: number;
+  monthly_installment_load: string;
+  next_due_date: string | null;
+}

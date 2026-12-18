@@ -6,6 +6,7 @@ from decimal import Decimal
 from lazyaccountant.analytics import (
     build_account_purchases,
     build_dashboard,
+    build_overview,
     build_trends,
     monthly_spend,
     purchase_timelines,
@@ -239,6 +240,49 @@ def test_build_account_purchases_omits_accounts_without_financed_purchases() -> 
     result = build_account_purchases([credit, debit], txs)
     assert [a.account_id for a in result] == [1]
     assert result[0].purchases[0].merchant == "Nike"
+
+
+def test_overview_uses_latest_snapshot_and_all_time_interest() -> None:
+    acc = _credit()
+    summaries = [
+        _summary("2025-10", total_debt=Decimal("100000"), interest_total=Decimal("2000")),
+        _summary(
+            "2025-11",
+            total_debt=Decimal("750000"),
+            credit_used=Decimal("750000"),
+            credit_available=Decimal("250000"),
+            interest_total=Decimal("5000"),
+            due_date=date(2025, 12, 15),
+        ),
+    ]
+    txs = [
+        _tx(
+            1,
+            date(2025, 6, 1),
+            "600000",
+            period="2025-11",
+            installments=24,
+            amount_to_pay="30000",
+            remaining_balance="540000",
+        ),
+        _tx(
+            1,
+            date(2025, 11, 2),
+            "10000",
+            period="2025-11",
+            installments=1,
+            amount_to_pay="10000",
+            remaining_balance="0",
+        ),
+    ]
+    ov = build_overview([acc], txs, summaries)
+    assert ov.total_debt == Decimal("750000")  # newest snapshot only
+    assert ov.interest_paid_all_time == Decimal("7000")  # summed across cycles
+    assert ov.committed_debt == Decimal("540000")
+    assert ov.open_plans == 1  # only the 24x plan is still open
+    assert ov.monthly_installment_load == Decimal("30000")
+    assert ov.utilization == 0.75
+    assert ov.next_due_date == date(2025, 12, 15)
 
 
 def test_account_trend_sorted_with_utilization_and_debit_excluded() -> None:

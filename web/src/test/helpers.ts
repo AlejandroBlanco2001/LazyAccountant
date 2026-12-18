@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import type { Account, AccountPurchases, Dashboard, Trends } from "../types";
+import type { Account, AccountPurchases, Dashboard, Overview, Trends } from "../types";
 
 /** A minimal Response stand-in for mocking fetch. */
 export function jsonResponse(data: unknown, ok = true): Response {
@@ -46,6 +46,20 @@ export const emptyDashboard: Dashboard = {
 
 /** Trend series with no data, for the empty state. */
 export const emptyTrends: Trends = { accounts: [], monthly_spend: [] };
+
+/** Accumulated position across one card, for the overview panel. */
+export const sampleOverview: Overview = {
+  accounts: 1,
+  total_debt: "750000",
+  committed_debt: "250000",
+  interest_paid_all_time: "42000",
+  credit_used: "750000",
+  credit_available: "250000",
+  utilization: 0.75,
+  open_plans: 2,
+  monthly_installment_load: "90000",
+  next_due_date: "2025-12-15",
+};
 
 /** One financed purchase whose plan changed across two cycles, for timeline tests. */
 export const samplePurchases: AccountPurchases[] = [

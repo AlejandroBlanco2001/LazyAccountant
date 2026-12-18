@@ -20,6 +20,7 @@ from lazyaccountant.models import (
     Dashboard,
     DashboardTotals,
     MonthlySpend,
+    Overview,
     PeriodOption,
     PurchaseCycle,
     PurchaseTimeline,
@@ -352,6 +353,64 @@ def _months_left(remaining_balance: Decimal, cuota: Decimal) -> int | None:
     if cuota <= 0:
         return None
     return math.ceil(remaining_balance / cuota)
+
+
+def _latest_period(
+    summaries: Sequence[StatementSummary],
+    transactions: Sequence[Transaction],
+    account_id: int,
+) -> str | None:
+    """The newest statement cycle the account has, across summaries and transactions."""
+    periods = [
+        s.statement_period for s in summaries if s.account_id == account_id and s.statement_period
+    ]
+    periods += [
+        t.statement_period
+        for t in transactions
+        if t.account_id == account_id and t.statement_period
+    ]
+    return max(periods) if periods else None
+
+
+def build_overview(
+    accounts: Sequence[Account],
+    transactions: Sequence[Transaction],
+    summaries: Sequence[StatementSummary],
+) -> Overview:
+    """Accumulated position across all cards, from each card's latest statement."""
+    total_debt = credit_used = credit_available = committed = monthly_load = Decimal(0)
+    open_plans = 0
+    due_dates: list[date] = []
+    for acc in accounts:
+        latest = _latest_period(summaries, transactions, acc.id or 0)
+        summary = _summary_for(summaries, acc.id or 0, latest)
+        if summary is not None:
+            total_debt += summary.total_debt or Decimal(0)
+            credit_used += summary.credit_used or Decimal(0)
+            credit_available += summary.credit_available or Decimal(0)
+            if summary.due_date is not None:
+                due_dates.append(summary.due_date)
+        for tx in transactions:
+            if tx.account_id != (acc.id or 0) or tx.statement_period != latest:
+                continue
+            committed += tx.remaining_balance
+            if tx.installments > 1 and tx.remaining_balance > 0:
+                open_plans += 1
+                monthly_load += tx.amount_to_pay
+
+    quota = credit_used + credit_available
+    return Overview(
+        accounts=len(accounts),
+        total_debt=total_debt,
+        committed_debt=committed,
+        interest_paid_all_time=sum((s.interest_total or Decimal(0) for s in summaries), Decimal(0)),
+        credit_used=credit_used,
+        credit_available=credit_available,
+        utilization=float(credit_used / quota) if quota > 0 else None,
+        open_plans=open_plans,
+        monthly_installment_load=monthly_load,
+        next_due_date=min(due_dates) if due_dates else None,
+    )
 
 
 def build_account_purchases(

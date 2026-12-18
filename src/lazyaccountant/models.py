@@ -246,3 +246,23 @@ class AccountPurchases(SQLModel):
     account_id: int
     name: str
     purchases: list[PurchaseTimeline] = Field(default_factory=list)
+
+
+class Overview(SQLModel):
+    """Accumulated position across all cards, from each card's latest statement.
+
+    Debt, credit, and utilization come from the newest snapshot per card.
+    ``interest_paid_all_time`` sums interest across every snapshot ever.
+    ``monthly_installment_load`` is the recurring cuota owed next cycle from still-open plans.
+    """
+
+    accounts: int = 0
+    total_debt: Decimal = Decimal(0)
+    committed_debt: Decimal = Decimal(0)
+    interest_paid_all_time: Decimal = Decimal(0)
+    credit_used: Decimal = Decimal(0)
+    credit_available: Decimal = Decimal(0)
+    utilization: float | None = None
+    open_plans: int = 0
+    monthly_installment_load: Decimal = Decimal(0)
+    next_due_date: date | None = None

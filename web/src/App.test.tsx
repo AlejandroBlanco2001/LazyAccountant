@@ -2,17 +2,11 @@ import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "./App";
-import {
-  creditAccount,
-  emptyDashboard,
-  emptyTrends,
-  mockFetch,
-  jsonResponse,
-} from "./test/helpers";
+import { creditAccount, emptyDashboard, mockFetch, jsonResponse } from "./test/helpers";
 
 describe("App shell", () => {
   it("renders the title and all tabs, defaulting to the Dashboard view", async () => {
-    mockFetch(jsonResponse(emptyDashboard), jsonResponse(emptyTrends));
+    mockFetch(jsonResponse(emptyDashboard));
     render(<App />);
 
     expect(await screen.findByTestId("app-title")).toHaveTextContent("LazyAccountant");
@@ -23,11 +17,7 @@ describe("App shell", () => {
   });
 
   it("switches to the Accounts view when the Accounts tab is clicked", async () => {
-    mockFetch(
-      jsonResponse(emptyDashboard),
-      jsonResponse(emptyTrends),
-      jsonResponse([creditAccount]),
-    );
+    mockFetch(jsonResponse(emptyDashboard), jsonResponse([creditAccount]));
     const user = userEvent.setup();
     render(<App />);
 
@@ -36,11 +26,7 @@ describe("App shell", () => {
   });
 
   it("switches to the Upload view when the Upload tab is clicked", async () => {
-    mockFetch(
-      jsonResponse(emptyDashboard),
-      jsonResponse(emptyTrends),
-      jsonResponse([creditAccount]),
-    );
+    mockFetch(jsonResponse(emptyDashboard), jsonResponse([creditAccount]));
     const user = userEvent.setup();
     render(<App />);
 

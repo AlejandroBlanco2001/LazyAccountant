@@ -10,7 +10,12 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from sqlmodel import Session, select
 
-from lazyaccountant.analytics import build_account_purchases, build_dashboard, build_trends
+from lazyaccountant.analytics import (
+    build_account_purchases,
+    build_dashboard,
+    build_overview,
+    build_trends,
+)
 from lazyaccountant.db import create_db_and_tables, get_session
 from lazyaccountant.models import (
     Account,
@@ -21,6 +26,7 @@ from lazyaccountant.models import (
     CategoryCreate,
     Dashboard,
     ImportResult,
+    Overview,
     Provider,
     StatementSummary,
     Transaction,
@@ -80,6 +86,15 @@ def dashboard(session: SessionDep, month: str | None = None) -> Dashboard:
     transactions = session.exec(select(Transaction)).all()
     summaries = session.exec(select(StatementSummary)).all()
     return build_dashboard(accounts, transactions, summaries, month)
+
+
+@app.get("/api/overview", response_model=Overview)
+def overview(session: SessionDep) -> Overview:
+    """Accumulated position across all cards (latest snapshot per card + all-time interest)."""
+    accounts = session.exec(select(Account)).all()
+    transactions = session.exec(select(Transaction)).all()
+    summaries = session.exec(select(StatementSummary)).all()
+    return build_overview(accounts, transactions, summaries)
 
 
 @app.get("/api/trends", response_model=Trends)
