@@ -12,11 +12,13 @@ from lazyaccountant.analytics import (
     purchase_timelines,
     statement_periods,
 )
-from lazyaccountant.models import Account, AccountKind, StatementSummary, Transaction
+from lazyaccountant.models import Account, AccountKind, Provider, StatementSummary, Transaction
 
 
 def _credit(**kw: object) -> Account:
-    return Account(id=1, name="Nu", last4="1234", kind=AccountKind.CREDIT, **kw)  # type: ignore[arg-type]
+    return Account(
+        id=1, name="Nu", last4="1234", kind=AccountKind.CREDIT, provider=Provider.NUBANK, **kw
+    )  # type: ignore[arg-type]
 
 
 def _tx(
@@ -156,7 +158,9 @@ def test_card_reflects_the_selected_cycle_snapshot() -> None:
 
 
 def test_debit_account_has_no_credit_metrics() -> None:
-    acc = Account(id=2, name="Banco", last4="5678", kind=AccountKind.DEBIT)
+    acc = Account(
+        id=2, name="Banco", last4="5678", kind=AccountKind.DEBIT, provider=Provider.BANCOLOMBIA
+    )
     summ = StatementSummary(
         account_id=2,
         statement_period="2025-11",
@@ -224,7 +228,9 @@ def test_purchase_timelines_track_plan_change_and_exclude_one_offs() -> None:
 
 def test_build_account_purchases_omits_accounts_without_financed_purchases() -> None:
     credit = _credit()
-    debit = Account(id=2, name="Debit", last4="0000", kind=AccountKind.DEBIT)
+    debit = Account(
+        id=2, name="Debit", last4="0000", kind=AccountKind.DEBIT, provider=Provider.BANCOLOMBIA
+    )
     txs = [
         _tx(
             1,
@@ -288,7 +294,9 @@ def test_overview_uses_latest_snapshot_and_all_time_interest() -> None:
 def test_account_trend_sorted_with_utilization_and_debit_excluded() -> None:
     """Debit snapshots carry no debt/credit fields, so they produce no chartable trend."""
     credit = _credit()
-    debit = Account(id=2, name="Banco", last4="5678", kind=AccountKind.DEBIT)
+    debit = Account(
+        id=2, name="Banco", last4="5678", kind=AccountKind.DEBIT, provider=Provider.BANCOLOMBIA
+    )
     summaries = [
         _summary(
             "2025-11",

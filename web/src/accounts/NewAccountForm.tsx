@@ -1,5 +1,7 @@
 import { useState } from "react";
-import type { Kind } from "../types";
+import type { Kind, Provider } from "../types";
+
+const PROVIDERS: Provider[] = ["bancolombia", "nubank", "rappicard"];
 
 /** Form to create an account; calls onCreated after a successful POST. */
 export function NewAccountForm({ onCreated }: { onCreated: () => Promise<void> }) {
@@ -7,6 +9,7 @@ export function NewAccountForm({ onCreated }: { onCreated: () => Promise<void> }
   const [last4, setLast4] = useState("");
   const [purpose, setPurpose] = useState("");
   const [kind, setKind] = useState<Kind>("credit");
+  const [provider, setProvider] = useState<Provider>("bancolombia");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -22,13 +25,20 @@ export function NewAccountForm({ onCreated }: { onCreated: () => Promise<void> }
       const res = await fetch("/api/accounts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim(), last4, purpose: purpose.trim(), kind }),
+        body: JSON.stringify({
+          name: name.trim(),
+          last4,
+          purpose: purpose.trim(),
+          kind,
+          provider,
+        }),
       });
       if (!res.ok) throw new Error((await res.json()).detail ?? res.statusText);
       setName("");
       setLast4("");
       setPurpose("");
       setKind("credit");
+      setProvider("bancolombia");
       await onCreated();
     } catch (err) {
       setError((err as Error).message);
@@ -112,6 +122,22 @@ export function NewAccountForm({ onCreated }: { onCreated: () => Promise<void> }
           ))}
         </div>
       </div>
+
+      <label className="form-control">
+        <span className="mb-1 block text-sm font-medium text-base-content/70">Provider</span>
+        <select
+          data-testid="new-account-provider"
+          className="select select-bordered w-full border-white/10 bg-white/5"
+          value={provider}
+          onChange={(e) => setProvider(e.target.value as Provider)}
+        >
+          {PROVIDERS.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
+      </label>
 
       <button
         type="submit"

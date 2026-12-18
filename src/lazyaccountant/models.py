@@ -38,6 +38,7 @@ class Account(SQLModel, table=True):
     last4: str = Field(min_length=4, max_length=4)
     purpose: str = ""
     kind: AccountKind
+    provider: Provider
     created_at: datetime = Field(default_factory=_now)
 
 
@@ -94,6 +95,7 @@ class AccountCreate(SQLModel):
     last4: str = Field(min_length=4, max_length=4)
     purpose: str = ""
     kind: AccountKind
+    provider: Provider
 
 
 class CategoryCreate(SQLModel):

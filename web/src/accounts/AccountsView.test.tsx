@@ -52,6 +52,7 @@ describe("AccountsView", () => {
 
     await user.type(screen.getByTestId("new-account-name"), "Nu Credit");
     await user.type(screen.getByTestId("new-account-last4"), "1234");
+    await user.selectOptions(screen.getByTestId("new-account-provider"), "nubank");
 
     const createBtn = screen.getByTestId("new-account-submit");
     expect(createBtn).toBeEnabled();
@@ -66,6 +67,7 @@ describe("AccountsView", () => {
       last4: "1234",
       purpose: "",
       kind: "credit",
+      provider: "nubank",
     });
   });
 });

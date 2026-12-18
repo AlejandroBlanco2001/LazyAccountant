@@ -24,6 +24,12 @@ export function AccountCard({ account }: { account: Account }) {
         >
           {account.kind}
         </span>
+        <span
+          data-testid="account-card-provider"
+          className="text-xs font-medium uppercase tracking-wide text-base-content/60"
+        >
+          {account.provider}
+        </span>
         {account.purpose && (
           <span data-testid="account-card-purpose" className="text-sm text-base-content/70">
             {account.purpose}

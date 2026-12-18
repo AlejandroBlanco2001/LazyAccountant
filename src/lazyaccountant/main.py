@@ -20,14 +20,12 @@ from lazyaccountant.db import create_db_and_tables, get_session
 from lazyaccountant.models import (
     Account,
     AccountCreate,
-    AccountKind,
     AccountPurchases,
     Category,
     CategoryCreate,
     Dashboard,
     ImportResult,
     Overview,
-    Provider,
     StatementSummary,
     Transaction,
     Trends,
@@ -114,10 +112,13 @@ def _require_account(session: Session, account_id: int) -> Account:
     return account
 
 
-async def _parse_upload(file: UploadFile, provider: Provider, kind: AccountKind) -> ParsedStatement:
-    """Parse the uploaded file in memory; its bytes are never persisted. 400 on bad combo."""
+async def _parse_upload(file: UploadFile, account: Account) -> ParsedStatement:
+    """Parse the uploaded file with the account's own provider/kind; bytes are never persisted.
+
+    Provider and kind are fixed when the account is created, so the upload only needs the file.
+    """
     try:
-        parser = get_parser(provider, kind)
+        parser = get_parser(account.provider, account.kind)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     data = await file.read()
@@ -146,14 +147,12 @@ def _to_transaction(
 @app.post("/api/statements/parse")
 async def parse_statement(
     session: SessionDep,
-    provider: Annotated[Provider, Form()],
-    kind: Annotated[AccountKind, Form()],
     account_id: Annotated[int, Form()],
     file: Annotated[UploadFile, File()],
 ) -> dict[str, object]:
     """Parse a statement and return the preview without saving anything."""
-    _require_account(session, account_id)
-    stmt = await _parse_upload(file, provider, kind)
+    account = _require_account(session, account_id)
+    stmt = await _parse_upload(file, account)
     transactions = [
         _to_transaction(t, account_id, stmt.statement_period) for t in stmt.transactions
     ]
@@ -163,14 +162,12 @@ async def parse_statement(
 @app.post("/api/statements/import", response_model=ImportResult)
 async def import_statement(
     session: SessionDep,
-    provider: Annotated[Provider, Form()],
-    kind: Annotated[AccountKind, Form()],
     account_id: Annotated[int, Form()],
     file: Annotated[UploadFile, File()],
 ) -> ImportResult:
     """Parse a statement and persist its transactions + summary, upserting by statement cycle."""
-    _require_account(session, account_id)
-    stmt = await _parse_upload(file, provider, kind)
+    account = _require_account(session, account_id)
+    stmt = await _parse_upload(file, account)
     return persist_statement(session, stmt, account_id)
 
 

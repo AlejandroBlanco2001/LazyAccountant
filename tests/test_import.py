@@ -6,7 +6,7 @@ from decimal import Decimal
 from sqlmodel import Session, SQLModel, create_engine, select
 
 from lazyaccountant.main import persist_statement
-from lazyaccountant.models import Account, AccountKind, StatementSummary, Transaction
+from lazyaccountant.models import Account, AccountKind, Provider, StatementSummary, Transaction
 from lazyaccountant.parsers import ParsedStatement, ParsedTransaction
 
 
@@ -14,7 +14,9 @@ def _session() -> Session:
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False})
     SQLModel.metadata.create_all(engine)
     session = Session(engine)
-    session.add(Account(id=1, name="Nu", last4="1234", kind=AccountKind.CREDIT))
+    session.add(
+        Account(id=1, name="Nu", last4="1234", kind=AccountKind.CREDIT, provider=Provider.NUBANK)
+    )
     session.commit()
     return session
 

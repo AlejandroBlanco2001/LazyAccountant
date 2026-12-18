@@ -26,6 +26,7 @@ export const creditAccount: Account = {
   last4: "1234",
   purpose: "cards",
   kind: "credit",
+  provider: "nubank",
 };
 
 const zeroTotals = {

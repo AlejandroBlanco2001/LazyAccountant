@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Account, Kind, ParseResult, Provider } from "../types";
+import type { Account, ParseResult } from "../types";
 import { StatementForm } from "./StatementForm";
 import { SummaryCard } from "./SummaryCard";
 import { TransactionTable } from "./TransactionTable";
@@ -18,8 +18,6 @@ export function UploadView({
   goToAccounts: () => void;
 }) {
   const [pickedId, setPickedId] = useState<number | null>(null);
-  const [provider, setProvider] = useState<Provider>("bancolombia");
-  const [kind, setKind] = useState<Kind>("credit");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<ParseResult | null>(null);
   const [status, setStatus] = useState<string>("");
@@ -34,8 +32,6 @@ export function UploadView({
     }
     const form = new FormData();
     form.append("file", file);
-    form.append("provider", provider);
-    form.append("kind", kind);
     form.append("account_id", String(accountId));
     return form;
   }
@@ -95,11 +91,7 @@ export function UploadView({
       <StatementForm
         accounts={accounts}
         accountId={accountId}
-        provider={provider}
-        kind={kind}
         onAccount={setPickedId}
-        onProvider={setProvider}
-        onKind={setKind}
         onFile={setFile}
       />
 

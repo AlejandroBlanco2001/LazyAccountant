@@ -7,6 +7,7 @@ export interface Account {
   last4: string;
   purpose: string;
   kind: Kind;
+  provider: Provider;
 }
 
 export interface Transaction {

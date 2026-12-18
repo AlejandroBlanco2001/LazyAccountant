@@ -1,31 +1,16 @@
-import type { Account, Kind, Provider } from "../types";
-
-const PROVIDERS: Provider[] = ["bancolombia", "nubank", "rappicard"];
+import type { Account } from "../types";
 
 interface StatementFormProps {
   accounts: Account[];
   accountId: number | null;
-  provider: Provider;
-  kind: Kind;
   onAccount: (id: number) => void;
-  onProvider: (p: Provider) => void;
-  onKind: (k: Kind) => void;
   onFile: (f: File | null) => void;
 }
 
-/** The upload controls: which account, provider, kind, and PDF to parse. */
-export function StatementForm({
-  accounts,
-  accountId,
-  provider,
-  kind,
-  onAccount,
-  onProvider,
-  onKind,
-  onFile,
-}: StatementFormProps) {
+/** The upload controls: which account and PDF to parse. Provider and kind come from the account. */
+export function StatementForm({ accounts, accountId, onAccount, onFile }: StatementFormProps) {
   return (
-    <div className="glass grid grid-cols-1 gap-4 rounded-2xl p-5 sm:grid-cols-4">
+    <div className="glass grid grid-cols-1 gap-4 rounded-2xl p-5 sm:grid-cols-2">
       <label className="form-control">
         <span className="mb-1 block text-sm font-medium text-base-content/70">Account</span>
         <select
@@ -36,38 +21,9 @@ export function StatementForm({
         >
           {accounts.map((a) => (
             <option key={a.id} value={a.id}>
-              {a.name} ••{a.last4} ({a.kind})
+              {a.name} ••{a.last4} ({a.provider} {a.kind})
             </option>
           ))}
-        </select>
-      </label>
-
-      <label className="form-control">
-        <span className="mb-1 block text-sm font-medium text-base-content/70">Provider</span>
-        <select
-          data-testid="upload-provider"
-          className="select select-bordered w-full border-white/10 bg-white/5"
-          value={provider}
-          onChange={(e) => onProvider(e.target.value as Provider)}
-        >
-          {PROVIDERS.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <label className="form-control">
-        <span className="mb-1 block text-sm font-medium text-base-content/70">Kind</span>
-        <select
-          data-testid="upload-kind"
-          className="select select-bordered w-full border-white/10 bg-white/5"
-          value={kind}
-          onChange={(e) => onKind(e.target.value as Kind)}
-        >
-          <option value="credit">credit</option>
-          <option value="debit">debit</option>
         </select>
       </label>
 

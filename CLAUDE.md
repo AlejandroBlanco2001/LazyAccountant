@@ -18,8 +18,8 @@ Four sections:
 ## Hard constraints
 - Statement parsing is **local, plain-text only — no AI, no OCR**.
 - Statement **files are never saved**; only parsed data is persisted to the DB.
-- The account and statement kind (debit/credit) are **chosen by the user at upload time**, never
-  inferred.
+- The account's provider and kind (debit/credit) are **chosen by the user at account creation
+  time**, never inferred. Uploads then derive provider and kind from the chosen account.
 
 ## Providers
 Colombian-peso PDF statements (numbers use `.` as thousands separator and `,` as decimal):
