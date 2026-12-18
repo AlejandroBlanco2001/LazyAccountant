@@ -11,9 +11,14 @@ SQLite database.
 
 ## Features
 
-- **Accounts** — create accounts (name, last 4 digits, purpose, debit/credit) and view them.
-- **Statement upload** — pick an account, provider, and kind, upload a PDF, preview the parsed
-  transactions + summary, then import. Imports are de-duplicated against prior transactions.
+- **Accounts** — create accounts (name, last 4 digits, purpose, debit/credit, provider) and view
+  them. The provider and kind are fixed when the account is created.
+- **Statement upload** — pick an account and upload a PDF; the provider and kind come from the
+  account. Preview the parsed transactions + summary, then import. Imports are de-duplicated
+  against prior transactions.
+- **Claude Code integration** — a local [MCP](https://modelcontextprotocol.io/) server exposes the
+  money-decision views (dashboard, overview, trends, financed purchases, accounts) as tools, so you
+  can ask Claude Code about your spending directly. See [MCP server](#mcp-server-claude-code).
 
 ### Supported providers
 
@@ -25,8 +30,8 @@ Colombian-peso PDF statements (numbers use `.` as thousands separator and `,` as
 | NuBank           |       |   ✅    |
 | RappiCard        |       |   ✅    |
 
-The account and statement kind (debit/credit) are always chosen by you at upload time, never
-inferred.
+The provider and kind (debit/credit) are always chosen by you when you create the account, never
+inferred; uploads then use the account's provider and kind.
 
 ## Stack
 
@@ -81,11 +86,29 @@ npm run dev
 
 Then open **http://localhost:5173**:
 
-1. On the **Accounts** tab, create an account (name, last 4 digits, purpose, debit/credit).
-2. Switch to **Upload statement**, choose the account, provider, and kind, select a PDF, click
-   **Preview**, review the parsed transactions, then click **Import** to save them.
+1. On the **Accounts** tab, create an account (name, last 4 digits, purpose, debit/credit,
+   provider).
+2. Switch to **Upload statement**, choose the account, select a PDF, click **Preview**, review the
+   parsed transactions, then click **Import** to save them.
 
 Interactive API docs are available at **http://127.0.0.1:8000/docs** while the backend is running.
+
+## MCP server (Claude Code)
+
+A local [MCP](https://modelcontextprotocol.io/) server exposes the read-only money-decision views
+as tools for [Claude Code](https://claude.com/claude-code): `list_accounts`, `get_dashboard`,
+`get_overview`, `get_trends`, and `get_purchases`. It reads the SQLite database directly through the
+same aggregations the API uses, so **the backend does not need to be running**. Statement upload and
+import stay in the web UI.
+
+Register it once (uses the `lazyaccountant-mcp` entry point installed by `uv sync`):
+
+```sh
+claude mcp add lazyaccountant -- uv run --directory "$(pwd)" lazyaccountant-mcp
+```
+
+Then, in a Claude Code session, ask about your spending (e.g. "what's my credit utilization?" or
+"which financed purchases have the most months left?") and Claude will call the tools.
 
 ## Development
 
