@@ -5,17 +5,17 @@ import type { Transaction } from "../types";
 export function TransactionTable({ transactions }: { transactions: Transaction[] }) {
   return (
     <div className="glass overflow-x-auto rounded-2xl p-2">
-      <table data-testid="transaction-table" className="table table-sm">
+      <table data-testid="transaction-table" className="table table-sm text-center">
         <thead className="text-base-content/70">
           <tr className="border-b border-white/15">
-            <th>Date</th>
-            <th>Merchant</th>
-            <th className="text-right">Amount</th>
-            <th className="text-right">Inst.</th>
-            <th className="text-right">Rate %</th>
-            <th className="text-right">To pay</th>
-            <th className="text-right">Interest</th>
-            <th className="text-right">Remaining</th>
+            <th className="text-center">Date</th>
+            <th className="text-center">Merchant</th>
+            <th className="text-center">Amount</th>
+            <th className="text-center">Inst.</th>
+            <th className="text-center">Rate %</th>
+            <th className="text-center">To pay</th>
+            <th className="text-center">Interest</th>
+            <th className="text-center">Remaining</th>
           </tr>
         </thead>
         <tbody>
@@ -23,12 +23,12 @@ export function TransactionTable({ transactions }: { transactions: Transaction[]
             <tr key={i} className="tx-row border-white/5">
               <td className="whitespace-nowrap">{t.date ?? "—"}</td>
               <td>{t.merchant}</td>
-              <td className="text-right font-mono">{money(t.amount)}</td>
-              <td className="text-right">{t.installments}</td>
-              <td className="text-right font-mono">{t.interest_rate}</td>
-              <td className="text-right font-mono">{money(t.amount_to_pay)}</td>
-              <td className="text-right font-mono">{money(t.interest_charged)}</td>
-              <td className="text-right font-mono">{money(t.remaining_balance)}</td>
+              <td className="font-mono">{money(t.amount)}</td>
+              <td>{t.installments}</td>
+              <td className="font-mono">{t.interest_rate}</td>
+              <td className="font-mono">{money(t.amount_to_pay)}</td>
+              <td className="font-mono">{money(t.interest_charged)}</td>
+              <td className="font-mono">{money(t.remaining_balance)}</td>
             </tr>
           ))}
         </tbody>

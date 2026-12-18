@@ -18,6 +18,7 @@ describe("FinancedPurchases", () => {
     const row = await screen.findByTestId("purchase-row");
     expect(row).toHaveTextContent("Nike");
     expect(row).toHaveTextContent("18 cuotas");
+    expect(row).toHaveTextContent("13 mo");
     expect(screen.getByTestId("plan-changed")).toBeInTheDocument();
   });
 });

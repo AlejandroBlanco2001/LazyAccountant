@@ -1,14 +1,43 @@
 import { money, percent, periodRange } from "../format";
 import type { AccountInsights } from "../types";
+import { Tip } from "./Tip";
 
 /** One stat inside a card. */
-function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Stat({
+  label,
+  value,
+  hint,
+  tip,
+}: {
+  label: string;
+  value: string;
+  hint?: React.ReactNode;
+  tip?: string;
+}) {
   return (
     <div>
-      <div className="text-xs font-bold uppercase tracking-wide text-base-content/60">{label}</div>
+      <div className="text-xs font-bold uppercase tracking-wide text-base-content/60">
+        {tip ? <Tip text={tip}>{label}</Tip> : label}
+      </div>
       <div className="mt-0.5 font-black tracking-tight">{value}</div>
       {hint && <div className="text-xs text-base-content/50">{hint}</div>}
     </div>
+  );
+}
+
+/** Arrow + percent change of this cycle's spend against the previous one (up = rose). */
+function SpendDelta({ current, prev }: { current: string; prev: string }) {
+  const diff = Number(current) - Number(prev);
+  if (Number(prev) === 0 || diff === 0) return null;
+  const pct = Math.round((diff / Number(prev)) * 100);
+  const up = diff > 0;
+  return (
+    <span
+      data-testid="spend-delta"
+      className={`font-bold ${up ? "text-rose-400" : "text-emerald-400"}`}
+    >
+      {up ? "▲" : "▼"} {Math.abs(pct)}% vs last
+    </span>
   );
 }
 
@@ -22,9 +51,10 @@ function UtilizationBar({ frac }: { frac: number }) {
   );
 }
 
-/** One account's money-decision metrics for the selected month. */
+/** One account's money-decision metrics for the selected statement. */
 export function InsightCard({ card }: { card: AccountInsights }) {
   const isCredit = card.kind === "credit";
+  const purchases = `${card.month_count} ${card.month_count === 1 ? "purchase" : "purchases"}`;
   return (
     <li data-testid="insight-card" className="glass lift rounded-2xl p-5">
       <div className="flex items-baseline justify-between gap-3">
@@ -43,14 +73,23 @@ export function InsightCard({ card }: { card: AccountInsights }) {
 
       <div className="mt-4 grid grid-cols-2 gap-4">
         <Stat
-          label="Spent this month"
+          label="Spent this period"
           value={money(card.month_purchased)}
-          hint={`${card.month_count} ${card.month_count === 1 ? "purchase" : "purchases"}`}
+          tip="Full value of purchases made during this statement's billing window."
+          hint={
+            <span className="flex flex-wrap items-center gap-x-2">
+              {purchases}
+              {card.prev_purchased !== null && (
+                <SpendDelta current={card.month_purchased} prev={card.prev_purchased} />
+              )}
+            </span>
+          }
         />
         {isCredit && (
           <Stat
             label="Hits this bill"
             value={money(card.month_installment)}
+            tip="This cycle's installment payments (cuotas) due on this statement."
             hint="installment portion"
           />
         )}
@@ -58,11 +97,28 @@ export function InsightCard({ card }: { card: AccountInsights }) {
 
       {isCredit && (
         <div className="mt-4 grid grid-cols-2 gap-4">
-          <Stat label="Still owed" value={money(card.committed_debt)} hint="future weight" />
+          <Stat
+            label="Still owed"
+            value={money(card.committed_debt)}
+            tip="Remaining balance on open installment plans — payments you've already committed to."
+            hint="future weight"
+          />
           <Stat
             label="Interest paid"
             value={money(card.interest_paid_total)}
+            tip="Interest charged on this statement."
             hint="this statement"
+          />
+        </div>
+      )}
+
+      {isCredit && card.free_to_spend !== null && (
+        <div className="mt-4">
+          <Stat
+            label="Free to spend"
+            value={money(card.free_to_spend)}
+            tip="Available credit minus next cycle's committed cuotas."
+            hint="available credit, net of committed cuotas"
           />
         </div>
       )}
@@ -71,7 +127,9 @@ export function InsightCard({ card }: { card: AccountInsights }) {
         <div className="mt-4">
           <div className="flex items-baseline justify-between">
             <span className="text-xs font-bold uppercase tracking-wide text-base-content/60">
-              Utilization
+              <Tip text="Credit used ÷ limit. Above ~30% can weigh on your credit score.">
+                Utilization
+              </Tip>
             </span>
             <span data-testid="insight-utilization" className="text-sm font-bold">
               {percent(card.utilization)}

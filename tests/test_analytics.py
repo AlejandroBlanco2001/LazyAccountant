@@ -75,6 +75,46 @@ def test_cycle_splits_new_purchases_from_billed_installments() -> None:
     assert card.current_debt == Decimal("1000000")
 
 
+def test_free_to_spend_and_prev_cycle_spend() -> None:
+    acc = _credit()
+    summaries = [
+        _summary(
+            "2025-10",
+            period_start=date(2025, 10, 1),
+            period_end=date(2025, 10, 31),
+        ),
+        _summary(
+            "2025-11",
+            period_start=date(2025, 11, 1),
+            period_end=date(2025, 11, 30),
+            credit_available=Decimal("500000"),
+        ),
+    ]
+    txs = [
+        _tx(1, date(2025, 10, 5), "100000", period="2025-10", amount_to_pay="100000"),
+        _tx(
+            1,
+            date(2025, 11, 5),
+            "300000",
+            period="2025-11",
+            amount_to_pay="50000",
+            remaining_balance="250000",
+        ),
+        _tx(
+            1,
+            date(2025, 11, 6),
+            "20000",
+            period="2025-11",
+            amount_to_pay="20000",
+            remaining_balance="0",
+        ),
+    ]
+    card = build_dashboard([acc], txs, summaries, month="2025-11").accounts[0]
+    assert card.prev_purchased == Decimal("100000")  # the October cycle's spend
+    # Only the open plan (remaining > 0) commits a cuota next cycle: 500000 - 50000.
+    assert card.free_to_spend == Decimal("450000")
+
+
 def test_defaults_to_newest_cycle_when_unknown() -> None:
     acc = _credit()
     summaries = [
@@ -165,6 +205,7 @@ def test_purchase_timelines_track_plan_change_and_exclude_one_offs() -> None:
             period="2026-12",
             merchant="Nike",
             installments=18,
+            amount_to_pay="60000",
             remaining_balance="780000",
         ),
         _tx(1, date(2026, 12, 2), "5000", period="2026-12", merchant="Cafe", installments=1),
@@ -176,6 +217,8 @@ def test_purchase_timelines_track_plan_change_and_exclude_one_offs() -> None:
     assert [c.statement_period for c in nike.cycles] == ["2026-11", "2026-12"]
     assert nike.installments_current == 18
     assert nike.plan_changed is True
+    # Latest cycle: 780000 remaining at a 60000 cuota -> 13 statements left.
+    assert nike.months_left == 13
 
 
 def test_build_account_purchases_omits_accounts_without_financed_purchases() -> None:

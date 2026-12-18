@@ -30,6 +30,8 @@ describe("DashboardView", () => {
     expect(card).toHaveTextContent("50.000");
     expect(screen.getByTestId("insight-utilization")).toHaveTextContent("75%");
     expect(screen.getByTestId("insight-minimum-warning")).toBeInTheDocument();
+    // 300000 this cycle vs 250000 last -> +20%.
+    expect(screen.getByTestId("spend-delta")).toHaveTextContent("20% vs last");
   });
 
   it("renders the trend charts once trends load", async () => {

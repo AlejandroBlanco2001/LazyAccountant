@@ -59,6 +59,7 @@ export const samplePurchases: AccountPurchases[] = [
         amount: "1200000",
         installments_current: 18,
         plan_changed: true,
+        months_left: 13,
         cycles: [
           {
             statement_period: "2026-11",
@@ -134,6 +135,8 @@ export const sampleDashboard: Dashboard = {
       last_payment: "80000",
       paying_minimum: true,
       next_due_date: "2025-12-15",
+      free_to_spend: "200000",
+      prev_purchased: "250000",
     },
   ],
 };

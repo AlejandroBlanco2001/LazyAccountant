@@ -6,6 +6,7 @@ so they're trivially unit-testable. The DB query + endpoint live in ``main.py``.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable, Sequence
 from datetime import date
 from decimal import Decimal
@@ -110,6 +111,33 @@ def _paying_minimum(summary: StatementSummary | None) -> bool | None:
     return summary.amount_paid <= summary.min_payment * _MINIMUM_SLACK
 
 
+def _new_purchases(
+    transactions: Sequence[Transaction], summary: StatementSummary | None, period: str | None
+) -> list[Transaction]:
+    """Rows billed in ``period`` that were purchased within that cycle's window."""
+    billed = [tx for tx in transactions if tx.statement_period == period]
+    return [tx for tx in billed if _is_new_purchase(tx, summary)]
+
+
+def _previous_period(transactions: Sequence[Transaction], period: str | None) -> str | None:
+    """The account's statement cycle immediately before ``period``, or None."""
+    periods = sorted({tx.statement_period for tx in transactions if tx.statement_period})
+    if period not in periods:
+        return None
+    index = periods.index(period)
+    return periods[index - 1] if index > 0 else None
+
+
+def _free_to_spend(
+    billed: Sequence[Transaction], summary: StatementSummary | None
+) -> Decimal | None:
+    """Available credit minus the cuotas still committed for next cycle (open plans)."""
+    if summary is None or summary.credit_available is None:
+        return None
+    next_cuotas = sum((tx.amount_to_pay for tx in billed if tx.remaining_balance > 0), Decimal(0))
+    return summary.credit_available - next_cuotas
+
+
 def account_insights(
     account: Account,
     transactions: Sequence[Transaction],
@@ -121,11 +149,22 @@ def account_insights(
     Spend is split: ``month_purchased`` sums the full value of purchases newly made this cycle
     ("what I spent"), ``month_installment`` sums every cuota billed this cycle ("what hits the
     bill"). Debt/interest/utilization all come from that statement's snapshot, so the whole card
-    reconciles against the statement the user picked.
+    reconciles against the statement the user picked. ``prev_purchased`` is the prior cycle's spend
+    (for a delta); ``free_to_spend`` is available credit net of next cycle's committed cuotas.
     """
     summary = _summary_for(summaries, account.id or 0, period)
     billed = [tx for tx in transactions if tx.statement_period == period]
-    purchases = [tx for tx in billed if _is_new_purchase(tx, summary)]
+    purchases = _new_purchases(transactions, summary, period)
+
+    prev_period = _previous_period(transactions, period)
+    prev_purchased: Decimal | None = None
+    if prev_period is not None:
+        prev_summary = _summary_for(summaries, account.id or 0, prev_period)
+        prev_purchased = sum(
+            (tx.amount for tx in _new_purchases(transactions, prev_summary, prev_period)),
+            Decimal(0),
+        )
+
     return AccountInsights(
         account_id=account.id or 0,
         name=account.name,
@@ -146,6 +185,8 @@ def account_insights(
         last_payment=summary.amount_paid if summary else None,
         paying_minimum=_paying_minimum(summary),
         next_due_date=summary.due_date if summary else None,
+        free_to_spend=_free_to_spend(billed, summary),
+        prev_purchased=prev_purchased,
     )
 
 
@@ -288,18 +329,29 @@ def purchase_timelines(transactions: Iterable[Transaction]) -> list[PurchaseTime
             )
             for r in rows
         ]
+        latest = rows[-1]
         timelines.append(
             PurchaseTimeline(
                 date=purchase_date,
                 merchant=merchant,
                 amount=amount,
-                installments_current=rows[-1].installments,
+                installments_current=latest.installments,
                 plan_changed=len({r.installments for r in rows}) > 1,
+                months_left=_months_left(latest.remaining_balance, latest.amount_to_pay),
                 cycles=cycles,
             )
         )
     timelines.sort(key=lambda t: (t.cycles[-1].statement_period, t.amount), reverse=True)
     return timelines
+
+
+def _months_left(remaining_balance: Decimal, cuota: Decimal) -> int | None:
+    """Statements until an installment plan is paid off (remaining / cuota), or None if unknown."""
+    if remaining_balance <= 0:
+        return 0
+    if cuota <= 0:
+        return None
+    return math.ceil(remaining_balance / cuota)
 
 
 def build_account_purchases(

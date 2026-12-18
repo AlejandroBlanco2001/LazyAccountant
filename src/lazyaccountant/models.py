@@ -140,6 +140,8 @@ class AccountInsights(SQLModel):
     last_payment: Decimal | None = None
     paying_minimum: bool | None = None
     next_due_date: date | None = None
+    free_to_spend: Decimal | None = None
+    prev_purchased: Decimal | None = None
 
 
 class DashboardTotals(SQLModel):
@@ -234,6 +236,7 @@ class PurchaseTimeline(SQLModel):
     amount: Decimal
     installments_current: int
     plan_changed: bool
+    months_left: int | None = None
     cycles: list[PurchaseCycle] = Field(default_factory=list)
 
 

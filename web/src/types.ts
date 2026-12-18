@@ -56,6 +56,8 @@ export interface AccountInsights {
   last_payment: string | null;
   paying_minimum: boolean | null;
   next_due_date: string | null;
+  free_to_spend: string | null;
+  prev_purchased: string | null;
 }
 
 export interface DashboardTotals {
@@ -118,6 +120,7 @@ export interface PurchaseTimeline {
   amount: string;
   installments_current: number;
   plan_changed: boolean;
+  months_left: number | null;
   cycles: PurchaseCycle[];
 }
 

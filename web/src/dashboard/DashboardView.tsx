@@ -3,13 +3,16 @@ import { money, periodRange } from "../format";
 import type { Dashboard, Trends } from "../types";
 import { FinancedPurchases } from "./FinancedPurchases";
 import { InsightCard } from "./InsightCard";
+import { Tip } from "./Tip";
 import { TrendCharts } from "./TrendCharts";
 
 /** A headline total tile across all cards. */
-function Total({ label, value }: { label: string; value: string }) {
+function Total({ label, value, tip }: { label: string; value: string; tip: string }) {
   return (
     <div className="glass rounded-2xl p-4">
-      <div className="text-xs font-bold uppercase tracking-wide text-base-content/60">{label}</div>
+      <div className="text-xs font-bold uppercase tracking-wide text-base-content/60">
+        <Tip text={tip}>{label}</Tip>
+      </div>
       <div className="mt-0.5 text-xl font-black tracking-tight">{value}</div>
     </div>
   );
@@ -74,10 +77,26 @@ export function DashboardView() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Total label="Spent this month" value={money(data.totals.month_purchased)} />
-        <Total label="Hits this bill" value={money(data.totals.month_installment)} />
-        <Total label="Still owed" value={money(data.totals.committed_debt)} />
-        <Total label="Interest paid" value={money(data.totals.interest_paid_total)} />
+        <Total
+          label="Spent this period"
+          value={money(data.totals.month_purchased)}
+          tip="Full value of purchases made during this statement's billing window, across all cards."
+        />
+        <Total
+          label="Hits this bill"
+          value={money(data.totals.month_installment)}
+          tip="This cycle's installment payments (cuotas) due across all cards."
+        />
+        <Total
+          label="Still owed"
+          value={money(data.totals.committed_debt)}
+          tip="Remaining balance on open installment plans across all cards."
+        />
+        <Total
+          label="Interest paid"
+          value={money(data.totals.interest_paid_total)}
+          tip="Interest charged this cycle across all cards."
+        />
       </div>
 
       <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
